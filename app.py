@@ -62,7 +62,7 @@ def detect_default_ui_lang(h: str) -> str:
 @app.get("/")
 def index():
     ui = detect_default_ui_lang(request.headers.get("Accept-Language", ""))
-    return render_template_string("<h3>Translate Glass API ready</h3><p>UI: {{ui}}</p>", ui=ui)
+    return render_template_string("""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Translate Glass</title><link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg"><link rel="icon" href=/icon.jpg"></head><body><h3>Translate Glass API ready</h3><p>UI: {{ui}}</p></body></html>""", ui=ui))
 
 @app.post("/api/translate")
 def api_translate():
