@@ -1,5 +1,5 @@
 import base64, json, os, re
-from flask import Flask, jsonify, render_template_string, request
+from flask import Flask, jsonify, render_template_string, request, send_from_directory
 from google import genai
 from google.genai import types
 
@@ -130,6 +130,8 @@ def api_learn_check():
         if not passed and retry.lower() not in fb.lower(): fb = f"{retry}. {fb}".strip()
         return jsonify({"score": score, "passed": passed, "feedback": fb or retry})
     except Exception as e: return jsonify({"error": f"Speech check failed: {e}"}), 502
-
+@app.route("/icon.jpg")
+def icon_jpg():
+    return send_from_directory(".", "icon.jpg", mimetype="image/jpeg")
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
