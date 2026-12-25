@@ -60,10 +60,207 @@ def detect_default_ui_lang(h: str) -> str:
         if code == "en": return "en"
     return "en"
 @app.get("/")
+
 def index():
     ui = detect_default_ui_lang(request.headers.get("Accept-Language", ""))
-    return render_template_string("""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Translate Glass</title><link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg"><link rel="icon" href=/icon.jpg"></head><body><h3>Translate Glass API ready</h3><p>UI: {{ui}}</p></body></html>""", ui=ui))
+    return render_template_string("""<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Translate Glass</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg">
+  <style>
+    :root {  
+      --bg1: #160d29;
+      --bg2: #2b164d;
+      --glass: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.22);
+      --text: #f5f3ff;
+      --muted: #c4b5fd;
+      --accent: #8b5cf6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(56, 189, 248, 0.2), transparent 45%),
+        linear-gradient(160deg, var(--bg1), var(--bg2));
+      padding: 18px;
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    select, button, textarea {
+      font: inherit;
+      color: inherit;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(15, 10, 30, 0.55);
+    }
+    select, button { padding: 10px 12px; }
+    button { cursor: pointer; }
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px;
+      resize: vertical;
+      margin-top: 10px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .out {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(15, 10, 30, 0.45);
+      border: 1px solid var(--border);
+      min-height: 64px;
+      white-space: pre-wrap;
+    }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="top">
+        <div class="brand">
+          <img src="/icon.jpg" alt="icon">
+          <span>Translate Glass</span>
+        </div>
+        <button type="button" id="swapBtn">⇄</button>
+      </div>
+      <div class="controls">
+        <select id="srcLang"><option value="auto">Авто</option></select>
+        <span style="align-self:center">→</span>
+        <select id="dstLang"></select>
+      </div>
+      <textarea id="srcText" placeholder="Введите текст для перевода..."></textarea>
+      <div class="row">
+        <button type="button" class="primary" id="trBtn">Перевести</button>
+        <button type="button" id="clearBtn">Очистить</button>
+        <button type="button" id="speakBtn">Озвучить</button>
+        <label style="cursor:pointer">
+          <span class="row" style="margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:rgba(15,10,30,0.55)">Фото</span>
+          <input type="file" id="imgInput" accept="image/*" hidden>
+        </label>
+      </div>
+      <div class="out" id="outText">Перевод появится здесь</div>
+      <div class="sub" id="altText"></div>
+    </div>
+  </div>
+  <script>
+    const LANGS = [["en","English"],["ru","Русский"],["uz","Oʻzbek"],["de","Deutsch"],["fr","Français"],["es","Español"],["zh","中文"],["ja","日本語"],["ko","한국어"],["ar","العربية"]];
+    const srcSel = document.getElementById("srcLang");
+    const dstSel = document.getElementById("dstLang");
+    for (const [c, n] of LANGS) {
+      srcSel.add(new Option(n, c));
+      dstSel.add(new Option(n, c));
+    }
+    dstSel.value = {{ ui|tojson }} === "ru" ? "en" : "ru";
 
+    document.getElementById("swapBtn").onclick = () => {
+      if (srcSel.value === "auto") return;
+      const t = srcSel.value; srcSel.value = dstSel.value; dstSel.value = t;
+    };
+    document.getElementById("clearBtn").onclick = () => {
+      document.getElementById("srcText").value = "";
+      document.getElementById("outText").textContent = "Перевод появится здесь";
+      document.getElementById("altText").textContent = "";
+    };
+    document.getElementById("trBtn").onclick = async () => {
+      const text = document.getElementById("srcText").value.trim();
+      if (!text) return;
+      document.getElementById("outText").textContent = "Перевожу...";
+      const r = await fetch("/api/translate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text, src: srcSel.value, dst: dstSel.value, glossary: []})
+      });
+      const j = await r.json();
+      document.getElementById("outText").textContent = j.translation || j.error || "";
+      document.getElementById("altText").textContent = (j.alternatives && j.alternatives.length) ? "Альтернативы: " + j.alternatives.join(" · ") : "";
+    };
+    document.getElementById("speakBtn").onclick = () => {
+      const t = document.getElementById("outText").textContent;
+      if (!t || !window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = dstSel.value;
+      speechSynthesis.speak(u);
+    };
+    document.getElementById("imgInput").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const b64 = String(reader.result).split(",")[1] || "";
+      document.getElementById("outText").textContent = "Распознаю...";
+      const r = await fetch("/api/vision", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({image_base64: b64, mime_type: f.type || "image/jpeg", dst: dstSel.value})
+      });
+      const j = await r.json();
+      document.getElementById("srcText").value = j.text || "";
+      document.getElementById("outText").textContent = j.translation || j.error || "";
+     };
+     };
+      reader.readAsDataURL(f); 
+  </script>
+</body>
+</html>""", ui=ui)  
 @app.post("/api/translate")
 def api_translate():
     client = get_client()
@@ -77,18 +274,6 @@ def api_translate():
         p = extract_json_object(r.text or "")
         return jsonify({"translation": p.get("translation") or (r.text or "").strip(), "transliteration": p.get("transliteration", ""), "why": p.get("why", ""), "alternatives": p.get("alternatives", [])})
     except Exception as e: return jsonify({"error": f"Translation failed: {e}"}), 502
-
-@app.post("/api/refine")
-def api_refine():
-    client = get_client()
-    if not client: return jsonify({"error": "GEMINI_API_KEY is not configured."}), 500
-    d = request.get_json(silent=True) or {}
-    prompt = f"{format_glossary_prompt(d.get('glossary', []))}Tone {d.get('tone','natural')}. JSON: refined, note.\n{d.get('text','')}"
-    try:
-        r = client.models.generate_content(model=MODEL_NAME, contents=prompt)
-        p = extract_json_object(r.text or "")
-        return jsonify({"refined": p.get("refined") or (r.text or "").strip(), "note": p.get("note", "")})
-    except Exception as e: return jsonify({"error": f"Refine failed: {e}"}), 502
 
 @app.post("/api/vision")
 def api_vision():
@@ -135,3 +320,8 @@ def icon_jpg():
     return send_from_directory(".", "icon.jpg", mimetype="image/jpeg")
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
+
+
+
+
+
