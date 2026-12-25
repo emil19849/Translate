@@ -4,7 +4,7 @@ from google import genai
 from google.genai import types
 
 app = Flask(__name__)
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash"
 LANGUAGES_77 = [
     ("en", "English"), ("ru", "Русский"), ("uz", "Oʻzbek"), ("kk", "Қазақша"),
     ("de", "Deutsch"), ("fr", "Français"), ("es", "Español"), ("zh", "中文"),
