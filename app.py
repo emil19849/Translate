@@ -86,10 +86,10 @@ def index():
       min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.35), transparent 45%),
-        radial-gradient(circle at 80% 85%, rgba(56, 189, 248, 0.2), transparent 45%),
-        linear-gradient(160deg, var(--bg1), var(--bg2));
+ background-color: #160d29;     
+ background-image: linear-gradient(rgba(14, 10, 26, 0.55),rgba(14, 10, 26, 0.65)), url("/bg-dark.jpg");       
+ background-repeat: repeat;       
+ background-size: 280px auto;       
       padding: 18px;
     }
     .app {
@@ -318,6 +318,12 @@ def api_learn_check():
 @app.route("/icon.jpg")
 def icon_jpg():
     return send_from_directory(".", "icon.jpg", mimetype="image/jpeg")
+  @app.route("/bg-dark.jpg")
+  def bg_dark_jpg():
+      return send_from_directory(".","bg-dark.jpg", mimetype="image/jpeg")
+ @app.route("/bg-light.jpg")
+ def bg_light_jpg():
+     return send_from_directory(".", "bg-light.jpg", mimetype="image/jpeg")
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
 
