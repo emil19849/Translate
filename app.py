@@ -92,6 +92,7 @@ def index():
  background-size: 280px auto;       
       padding: 18px;
     }
+    body.light-theme { background-color: #e9e4ff; background-image: linear-gradient(rgba(245, 242, 255, 0.55), rgba(235, 228, 255, 0.65)), url("/bg-light.jpg"); color: #1b1630; }
     .app {
       max-width: 720px;
       margin: 0 auto;
@@ -181,6 +182,7 @@ def index():
           <span>Translate Glass</span>
         </div>
         <button type="button" id="swapBtn">⇄</button>
+<button type="button" id="themeBtn"Тема</button>        
       </div>
       <div class="controls">
         <select id="srcLang"><option value="auto">Авто</option></select>
@@ -257,7 +259,8 @@ def index():
       document.getElementById("outText").textContent = j.translation || j.error || "";
      };
      };
-      reader.readAsDataURL(f); 
+      reader.readAsDataURL(f);
+   const themeBtn = document.getElementById("themeBtn"); const savedTheme = localocaStorage.getItem("tg_theme"); if (savedTheme === "light") document.body.classList.add("light-theme"); themeBtn.onclick = () => { document.body.classList.toggle("light-theme"); localStorage.setItem("tg_theme", document.body.classList.contains("light-theme") ? "light" : "dark"); };   
   </script>
 </body>
 </html>""", ui=ui)  
