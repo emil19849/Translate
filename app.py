@@ -260,7 +260,8 @@ def index():
      };
      };
       reader.readAsDataURL(f);
-   const themeBtn = document.getElementById("themeBtn"); const savedTheme = localocaStorage.getItem("tg_theme"); if (savedTheme === "light") document.body.classList.add("light-theme"); themeBtn.onclick = () => { document.body.classList.toggle("light-theme"); localStorage.setItem("tg_theme", document.body.classList.contains("light-theme") ? "light" : "dark"); };   
+      document.addEventListener("DOMContentLoaded", () => { const themeBtn = document.getElementById("themeBtn"); const savedTheme = localStorage.getItem("tg_theme"); if (savedTheme === "light") document.body.classList.add("light-theme"); if (themeBtn) themeBtn.onclick = () => { document.body.classList.toggle("light-theme");  localStorage.setItem("tg_theme", document.body.classList.contains("light-theme") ? "light" : "dark"); }; });
+  
   </script>
 </body>
 </html>""", ui=ui)  
