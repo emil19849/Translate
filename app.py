@@ -318,12 +318,12 @@ def api_learn_check():
 @app.route("/icon.jpg")
 def icon_jpg():
     return send_from_directory(".", "icon.jpg", mimetype="image/jpeg")
-  @app.route("/bg-dark.jpg")
-  def bg_dark_jpg():
-      return send_from_directory(".","bg-dark.jpg", mimetype="image/jpeg")
- @app.route("/bg-light.jpg")
- def bg_light_jpg():
-     return send_from_directory(".", "bg-light.jpg", mimetype="image/jpeg")
+@app.route("/bg-dark.jpg")
+def bg_dark_jpg():
+    return send_from_directory(".","bg-dark.jpg", mimetype="image/jpeg")
+@app.route("/bg-light.jpg")
+def bg_light_jpg():
+    return send_from_directory(".", "bg-light.jpg", mimetype="image/jpeg")
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
 
