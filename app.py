@@ -291,13 +291,18 @@ body.light-theme {
     dstSel.value = {{ ui|tojson }} === "ru" ? "en" : "ru";
 
     document.getElementById("swapBtn").onclick = () => {
-      if (srcSel.value === "auto") return;
-      const t = srcSel.value; srcSel.value = dstSel.value; dstSel.value = t;
+      const prevSrc = srcSel.value;
+      const prevDst = dstSel.value;
+      srcSel.value = prevDst === "auto" ? "ru" : prevDst;
+      dstSel.value = prevSrc === "auto" ? "en" : prevSrc;
     };
+      
+      
+    
     document.getElementById("clearBtn").onclick = () => {
       document.getElementById("srcText").value = "";
       document.getElementById("outText").textContent = "Перевод появится здесь";
-      document.getElementById("altText").textContent = "";
+      document.getElementById("altText").innerHTML = "";
     };
     document.getElementById("trBtn").onclick = async () => {
       const text = document.getElementById("srcText").value.trim();
@@ -310,7 +315,24 @@ body.light-theme {
       });
       const j = await r.json();
       document.getElementById("outText").textContent = j.translation || j.error || "";
-      document.getElementById("altText").textContent = (j.alternatives && j.alternatives.length) ? "Альтернативы: " + j.alternatives.join(" · ") : "";
+      const altEl = document.getElementById("altText");
+      const outEl = document.getElementById("outText");
+      altEl.innerHTML = "";
+      if (j.alternatives && j.alternatives.length) {
+        altEl.append("Альтернативы: ");
+        j.alternatives.forEach((alt, idx) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.textContent = alt;
+          chip.style.cssText =
+            "margin:2px 4px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--glass-input);color:inherit;cursor:pointer;";
+          chip.onclick = () => {
+            outEl.textContent = alt;
+          };
+          altEl.appendChild(chip);
+          if (idx < j.alternatives.length - 1) altEl.append(" · ");
+        });
+      }
     };
     document.getElementById("speakBtn").onclick = () => {
       const t = document.getElementById("outText").textContent;
