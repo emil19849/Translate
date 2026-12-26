@@ -67,32 +67,67 @@ def index():
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Translate Glass</title>
   <link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg">
   <style>
-    :root {  
-      --bg1: #160d29;
-      --bg2: #2b164d;
-      --glass: rgba(255, 255, 255, 0.12);
-      --border: rgba(255, 255, 255, 0.22);
-      --text: #f5f3ff;
-      --muted: #c4b5fd;
-      --accent: #8b5cf6;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: var(--text);
- background-color: #160d29;     
- background-image: linear-gradient(rgba(14, 10, 26, 0.55),rgba(14, 10, 26, 0.65)), url("/bg-dark.jpg");       
- background-repeat: repeat;       
- background-size: 280px auto;       
-      padding: 18px;
-    }
-    body.light-theme { background-color: #e9e4ff; background-image: linear-gradient(rgba(245, 242, 255, 0.55), rgba(235, 228, 255, 0.65)), url("/bg-light.jpg"); color: #1b1630; }
+:root {
+  --bg1: #160d29;
+  --glass: rgba(255, 255, 255, 0.10);
+  --glass-input: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.24);
+  --text: #f5f3ff;
+  --muted: #c4b5fd;
+  --accent: #8b5cf6;
+  --shine: inset 0 1px 0 rgba(255, 255, 255, 0.35);    
+}
+body.light-theme {
+  --bg1: #efeaff;
+  --glass: rgba(255, 255, 255, 0.48);
+  --glass-input: rgba(255, 255, 255, 0.38);
+  --border: rgba(124, 58, 237, 0.22);
+  --text: #1f1438;
+  --muted: #5b4b8a;
+  --shine: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background-color: var(--bg1);
+  background-image: linear-gradient(rgba(14, 10, 26, 0.48), rgba(14, 10, 26, 0.58)), url("/bg-dark.jpg");
+  background-repeat: repeat;
+  background-size: 280px auto;
+  padding: 14px 14px calc(88px + env(safe-area-inset-bottom));
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+body.light-theme {
+  background-color: #efeaff;
+  background-image: linear-gradient(rgba(245, 242, 255, 0.52), rgba(235, 228, 255, 0.62)), url("/bg-light.jpg");
+}
+      
+      
+      
+      
+      
+      
+      
+    
+    
+    
+    
+      
+      
+      
+     
+       
+       
+       
+      
+    
+
     .app {
       max-width: 720px;
       margin: 0 auto;
@@ -101,12 +136,19 @@ def index():
     }
     .card {
       background: var(--glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
       border: 1px solid var(--border);
+      box-shadow: var(--shine), 0 12px 32px rgba(10, 6, 24, 0.28);
       border-radius: 22px;
       padding: 16px;
     }
+      
+      
+      
+      
+      
+    
     .top {
       display: flex;
       align-items: center;
@@ -127,19 +169,27 @@ def index():
       border-radius: 10px;
       object-fit: cover;
     }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 8px;
-      margin-top: 12px;
-    }
     select, button, textarea {
       font: inherit;
       color: inherit;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: rgba(15, 10, 30, 0.55);
+      background: var(--glass-input);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shine);
     }
+      
+      
+      
+    
+    
+      
+      
+      
+      
+      
+    
     select, button { padding: 10px 12px; }
     button { cursor: pointer; }
     button.primary {
@@ -165,11 +215,31 @@ def index():
       margin-top: 10px;
       padding: 12px;
       border-radius: 14px;
-      background: rgba(15, 10, 30, 0.45);
+      background: var(--glass-input);
       border: 1px solid var(--border);
       min-height: 64px;
       white-space: pre-wrap;
-    }
+    } 
+    .lang-dock {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      z-index: 50;
+      transition: transform 0.2s ease, bottom 0.2s ease;
+    }  
+    
+      
+      
+      
+      
+    
     .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
   </style>
 </head>
@@ -181,27 +251,34 @@ def index():
           <img src="/icon.jpg" alt="icon">
           <span>Translate Glass</span>
         </div>
-        <button type="button" id="swapBtn">⇄</button>
+        
 <button type="button" id="themeBtn"Тема</button>        
       </div>
-      <div class="controls">
-        <select id="srcLang"><option value="auto">Авто</option></select>
-        <span style="align-self:center">→</span>
-        <select id="dstLang"></select>
-      </div>
+      
+        
+        
+        
+      
       <textarea id="srcText" placeholder="Введите текст для перевода..."></textarea>
+      <button type="button" id="copySrcBtn" title="Копировать оригинал" style="margin-top:8px;display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Копировать</span></button>
       <div class="row">
         <button type="button" class="primary" id="trBtn">Перевести</button>
         <button type="button" id="clearBtn">Очистить</button>
         <button type="button" id="speakBtn">Озвучить</button>
         <label style="cursor:pointer">
-          <span class="row" style="margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:rgba(15,10,30,0.55)">Фото</span>
+          <span class="row" style="margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--glass-input)">Фото</span>
           <input type="file" id="imgInput" accept="image/*" hidden>
         </label>
       </div>
       <div class="out" id="outText">Перевод появится здесь</div>
+      <button type="button" id="copyOutBtn" title="Копировать перевод" style="margin-top:8px;display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Копировать</span></button>
       <div class="sub" id="altText"></div>
     </div>
+  </div>
+  <div class="lang-dock" id="langDock">
+    <select id="srcLang"><option value="auto">Авто</option></select>
+    <button type="button" id="swapBtn" title="Поменять языки">⇄</button>
+    <select id="dstLang"></select>
   </div>
   <script>
     const LANGS = [["en","English"],["ru","Русский"],["uz","Oʻzbek"],["de","Deutsch"],["fr","Français"],["es","Español"],["zh","中文"],["ja","日本語"],["ko","한국어"],["ar","العربية"]];
@@ -260,8 +337,67 @@ def index():
      };
      };
       reader.readAsDataURL(f);
-      document.addEventListener("DOMContentLoaded", () => { const themeBtn = document.getElementById("themeBtn"); const savedTheme = localStorage.getItem("tg_theme"); if (savedTheme === "light") document.body.classList.add("light-theme"); if (themeBtn) themeBtn.onclick = () => { document.body.classList.toggle("light-theme");  localStorage.setItem("tg_theme", document.body.classList.contains("light-theme") ? "light" : "dark"); }; });
-  
+      async function copyFromElement(elId, btnId, skipValues) {
+      const el = document.getElementById(elId);
+      const btn = document.getElementById(btnId);
+      if (!el || !btn) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        const label = btn.querySelector("span");
+        const prev = label ? label.textContent : "Копировать";
+        if (label) label.textContent = "Скопировано";
+        setTimeout(() => { if (label) label.textContent = prev; }, 1400);
+      } catch (e) {
+        const label = btn.querySelector("span");
+        if (label) label.textContent = "Ошибка";
+        setTimeout(() => { if (label) label.textContent = "Копировать"; }, 1400);
+      }
+    }
+    document.getElementById("copySrcBtn").onclick = () => copyFromElement("srcText", "copySrcBtn", []);
+    document.getElementById("copyOutBtn").onclick = () => copyFromElement("outText", "copyOutBtn", ["Перевод появится здесь", "Перевожу...", "Распознаю..."]); 
+
+   
+
+
+     document.addEventListener("DOMContentLoaded", () => {
+       const themeBtn = document.getElementById("themeBtn");
+       const dock = document.getElementById("langDock");
+       const savedTheme = localStorage.getItem("tg_theme");
+       if (savedTheme === "light") {
+         document.body.classList.add("light-theme");
+       }
+       if (themeBtn) {
+         themeBtn.onclick = () => {
+           document.body.classList.toggle("light-theme");
+           const mode = document.body.classList.contains("light-theme") ? "light" : "dark";
+           localStorage.setItem("tg_theme", mode);
+         };
+       }
+
+       function syncDock() {
+         if (!dock || !window.visualViewport) return;
+         const vv = window.visualViewport;
+         const overlap = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+         dock.style.bottom = `calc(${10 + overlap}px + env(safe-area-inset-bottom))`;
+       }
+       if (window.visualViewport) {
+         window.visualViewport.addEventListener("resize", syncDock);
+         window.visualViewport.addEventListener("scroll", syncDock);
+       }
+       syncDock();
+     });  
   </script>
 </body>
 </html>""", ui=ui)  
