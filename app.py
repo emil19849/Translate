@@ -428,6 +428,7 @@ body.light-theme {
           applyTheme(!document.body.classList.contains("light-theme"));
         };
       }
+    });
 
        function syncDock() {
          if (!dock || !window.visualViewport) return;
