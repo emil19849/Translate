@@ -107,27 +107,7 @@ body.light-theme {
   background-color: #efeaff;
   background-image: linear-gradient(rgba(245, 242, 255, 0.52), rgba(235, 228, 255, 0.62)), url("/bg-light.jpg");
 }
-      
-      
-      
-      
-      
-      
-      
-    
-    
-    
-    
-      
-      
-      
-     
-       
-       
-       
-      
-    
-
+ 
     .app {
       max-width: 720px;
       margin: 0 auto;
@@ -143,12 +123,7 @@ body.light-theme {
       border-radius: 22px;
       padding: 16px;
     }
-      
-      
-      
-      
-      
-    
+       
     .top {
       display: flex;
       align-items: center;
@@ -179,16 +154,6 @@ body.light-theme {
       -webkit-backdrop-filter: blur(12px);
       box-shadow: var(--shine);
     }
-      
-      
-      
-    
-    
-      
-      
-      
-      
-      
     
     select, button { padding: 10px 12px; }
     button { cursor: pointer; }
@@ -246,12 +211,8 @@ body.light-theme {
       background: rgba(255, 255, 255, 0.9) !important;
       color: #1e1833 !important;
       border-color: rgba(88, 66, 156, 0.28) !important;
-    }
-      
-      
-      
-    
-    .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    }        
+      .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -263,13 +224,9 @@ body.light-theme {
           <span>Translate Glass</span>
         </div>
         
-      <button type="button" id="themeBtn" style="min-width:44px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--glass-input);color:inherit;cursor:pointer;">☀️</button> 
-      </div>
+      <button type="button" id="themeBtn" style="min-width:44px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--glass-input);color:inherit;cursor:pointer;">Light</button>
       
-        
-        
-        
-      
+  
       <textarea id="srcText" placeholder="Введите текст для перевода..."></textarea>
       <button type="button" id="copySrcBtn" title="Копировать оригинал" style="margin-top:8px;display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Копировать</span></button>
       <div class="row">
@@ -300,15 +257,12 @@ body.light-theme {
       dstSel.add(new Option(n, c));
     }
     dstSel.value = "en";
-
-    document.getElementById("swapBtn").onclick = () => {
+      document.getElementById("swapBtn").onclick = () => {
       const prevSrc = srcSel.value;
       const prevDst = dstSel.value;
       srcSel.value = prevDst === "auto" ? "ru" : prevDst;
       dstSel.value = prevSrc === "auto" ? "en" : prevSrc;
-    };
-      
-      
+    };  
     
     document.getElementById("clearBtn").onclick = () => {
       document.getElementById("srcText").value = "";
@@ -399,18 +353,15 @@ body.light-theme {
       }
     }
     document.getElementById("copySrcBtn").onclick = () => copyFromElement("srcText", "copySrcBtn", []);
-    document.getElementById("copyOutBtn").onclick = () => copyFromElement("outText", "copyOutBtn", ["Перевод появится здесь", "Перевожу...", "Распознаю..."]); 
-
-   
-
-
+    document.getElementById("copyOutBtn").onclick = () => copyFromElement("outText", "copyOutBtn", ["Перевод появится здесь", "Перевожу...", "Распознаю..."]);   
+    
     document.addEventListener("DOMContentLoaded", () => {
       const themeBtn = document.getElementById("themeBtn");
       const dock = document.getElementById("langDock");
       const applyTheme = (isLight) => {
         document.body.classList.toggle("light-theme", isLight);
         try { localStorage.setItem("tg_theme", isLight ? "light" : "dark"); } catch (e) {}
-        if (themeBtn) themeBtn.textContent = isLight ? "🌙" : "☀️";
+        if (themeBtn) themeBtn.textContent = isLight ? "Dark" : "Light";  
       };
       let saved = false;
       try { saved = localStorage.getItem("tg_theme") === "light"; } catch (e) {}
@@ -502,6 +453,55 @@ def bg_light_jpg():
     return send_from_directory(".", "bg-light.jpg", mimetype="image/jpeg")
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")))
+  
+      
+      
+    
+    
+    
+    
+      
+      
+      
+     
+       
+       
+       
+      
+    
+
+      
+      
+      
+      
+  
+      
+      
+    
+    
+      
+      
+      
+      
+      
+    
+      
+      
+      
+    
+      
+        
+        
+        
+      
+
+  
+      
+      
+    
+
+   
+
 
 
 
