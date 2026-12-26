@@ -307,7 +307,7 @@ body.light-theme {
       srcSel.add(new Option(n, c));
       dstSel.add(new Option(n, c));
     }
-    dstSel.value = {{ ui|tojson }} === "ru" ? "en" : "ru";
+    dstSel.value = "{{ ui }}" === "ru" ? "en" : "ru";
 
     document.getElementById("swapBtn").onclick = () => {
       const prevSrc = srcSel.value;
