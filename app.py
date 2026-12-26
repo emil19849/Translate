@@ -400,20 +400,22 @@ body.light-theme {
    
 
 
-     document.addEventListener("DOMContentLoaded", () => {
-       const themeBtn = document.getElementById("themeBtn");
-       const dock = document.getElementById("langDock");
-       const savedTheme = localStorage.getItem("tg_theme");
-       if (savedTheme === "light") {
-         document.body.classList.add("light-theme");
-       }
-       if (themeBtn) {
-         themeBtn.onclick = () => {
-           document.body.classList.toggle("light-theme");
-           const mode = document.body.classList.contains("light-theme") ? "light" : "dark";
-           localStorage.setItem("tg_theme", mode);
-         };
-       }
+    document.addEventListener("DOMContentLoaded", () => {
+      const themeBtn = document.getElementById("themeBtn");
+      const dock = document.getElementById("langDock");
+      const applyTheme = (isLight) => {
+        document.body.classList.toggle("light-theme", isLight);
+        try { localStorage.setItem("tg_theme", isLight ? "light" : "dark"); } catch (e) {}
+        if (themeBtn) themeBtn.textContent = isLight ? "🌙" : "☀️";
+      };
+      let saved = false;
+      try { saved = localStorage.getItem("tg_theme") === "light"; } catch (e) {}
+      applyTheme(saved);
+      if (themeBtn) {
+        themeBtn.onclick = () => {
+          applyTheme(!document.body.classList.contains("light-theme"));
+        };
+      }
 
        function syncDock() {
          if (!dock || !window.visualViewport) return;
