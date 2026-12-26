@@ -242,7 +242,19 @@ body.light-theme {
       background: rgba(255, 255, 255, 0.78);
       color: #1e1833;
     }
-      
+    body.light-theme {
+      background: #ede7ff !important;
+      color: #1e1833 !important;
+    }
+    body.light-theme .card,
+    body.light-theme textarea,
+    body.light-theme .out,
+    body.light-theme select,
+    body.light-theme .lang-dock {
+      background: rgba(255, 255, 255, 0.9) !important;
+      color: #1e1833 !important;
+      border-color: rgba(88, 66, 156, 0.28) !important;
+    }  
       
       
       
