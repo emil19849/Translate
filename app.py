@@ -234,7 +234,14 @@ body.light-theme {
       z-index: 50;
       transition: transform 0.2s ease, bottom 0.2s ease;
     }  
-    
+    body.light-theme .card,
+    body.light-theme textarea,
+    body.light-theme .out,
+    body.light-theme select,
+    body.light-theme .lang-dock {
+      background: rgba(255, 255, 255, 0.78);
+      color: #1e1833;
+    }
       
       
       
@@ -252,7 +259,7 @@ body.light-theme {
           <span>Translate Glass</span>
         </div>
         
-<button type="button" id="themeBtn"Тема</button>        
+      <button type="button" id="themeBtn" style="min-width:44px;height:36px;border-radius:999px;border:1px solid var(--border);background:var(--glass-input);color:inherit;cursor:pointer;">☀️</button> 
       </div>
       
         
