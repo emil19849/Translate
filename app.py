@@ -12,87 +12,27 @@ app = Flask(__name__)
 MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 LANGUAGES_77 = [
-    ("en", "English"),
-    ("ru", "Русский"),
-    ("uz", "O'zbek"),
-    ("kk", "Қазақша"),
-    ("de", "Deutsch"),
-    ("fr", "Français"),
-    ("es", "Español"),
-    ("zh", "中文"),
-    ("ja", "日本語"),
-    ("ko", "한국어"),
-    ("ar", "العربية"),
-    ("hi", "हिन्दी"),
-    ("pt", "Português"),
-    ("it", "Italiano"),
-    ("tr", "Türkçe"),
-    ("uk", "Українська"),
-    ("pl", "Polski"),
-    ("nl", "Nederlands"),
-    ("sv", "Svenska"),
-    ("no", "Norsk"),
-    ("da", "Dansk"),
-    ("fi", "Suomi"),
-    ("cs", "Čeština"),
-    ("sk", "Slovenčina"),
-    ("hu", "Magyar"),
-    ("ro", "Română"),
-    ("bg", "Български"),
-    ("el", "Ελληνικά"),
-    ("he", "עברית"),
-    ("th", "ไทย"),
-    ("vi", "Tiếng Việt"),
-    ("id", "Bahasa Indonesia"),
-    ("ms", "Bahasa Melayu"),
-    ("fa", "فارسی"),
-    ("ur", "اردو"),
-    ("bn", "বাংলা"),
-    ("ta", "தமிழ்"),
-    ("te", "తెలుగు"),
-    ("mr", "मराठी"),
-    ("gu", "ગુજરાતી"),
-    ("kn", "ಕನ್ನಡ"),
-    ("ml", "മലയാളം"),
-    ("pa", "ਪੰਜਾਬੀ"),
-    ("sw", "Kiswahili"),
-    ("af", "Afrikaans"),
-    ("sq", "Shqip"),
-    ("am", "አማርኛ"),
-    ("hy", "Հայերեն"),
-    ("az", "Azərbaycan"),
-    ("eu", "Euskara"),
-    ("be", "Беларуская"),
-    ("bs", "Bosanski"),
-    ("ca", "Català"),
-    ("hr", "Hrvatski"),
-    ("et", "Eesti"),
-    ("tl", "Filipino"),
-    ("gl", "Galego"),
-    ("ka", "ქართული"),
-    ("is", "Íslenska"),
-    ("ga", "Gaeilge"),
-    ("lv", "Latviešu"),
-    ("lt", "Lietuvių"),
-    ("lb", "Lëtzebuergesch"),
-    ("mk", "Македонски"),
-    ("mg", "Malagasy"),
-    ("mt", "Malti"),
-    ("mn", "Монгол"),
-    ("ne", "नेपाली"),
-    ("ps", "پښتو"),
-    ("sr", "Српски"),
-    ("si", "සිංහල"),
-    ("sl", "Slovenščina"),
-    ("so", "Soomaali"),
-    ("su", "Basa Sunda"),
-    ("tg", "Тоҷикӣ"),
-    ("tk", "Türkmen"),
-    ("cy", "Cymraeg"),
-    ("yi", "ייִדיש"),
-    ("zu", "isiZulu"),
+    ("en", "English"), ("ru", "Русский"), ("uz", "O'zbek"), ("kk", "Қазақша"),
+    ("de", "Deutsch"), ("fr", "Français"), ("es", "Español"), ("zh", "中文"),
+    ("ja", "日本語"), ("ko", "한국어"), ("ar", "العربية"), ("hi", "हिन्दी"),
+    ("pt", "Português"), ("it", "Italiano"), ("tr", "Türkçe"), ("uk", "Українська"),
+    ("pl", "Polski"), ("nl", "Nederlands"), ("sv", "Svenska"), ("no", "Norsk"),
+    ("da", "Dansk"), ("fi", "Suomi"), ("cs", "Čeština"), ("sk", "Slovenčina"),
+    ("hu", "Magyar"), ("ro", "Română"), ("bg", "Български"), ("el", "Ελληνικά"),
+    ("he", "עברית"), ("th", "ไทย"), ("vi", "Tiếng Việt"), ("id", "Bahasa Indonesia"),
+    ("ms", "Bahasa Melayu"), ("fa", "فارسی"), ("ur", "اردو"), ("bn", "বাংলা"),
+    ("ta", "தமிழ்"), ("te", "తెలుగు"), ("mr", "मराठी"), ("gu", "ગુજરાતી"),
+    ("kn", "ಕನ್ನಡ"), ("ml", "മലയാളം"), ("pa", "ਪੰਜਾਬੀ"), ("sw", "Kiswahili"),
+    ("af", "Afrikaans"), ("sq", "Shqip"), ("am", "አማርኛ"), ("hy", "Հայերեն"),
+    ("az", "Azərbaycan"), ("eu", "Euskara"), ("be", "Беларуская"), ("bs", "Bosanski"),
+    ("ca", "Català"), ("hr", "Hrvatski"), ("et", "Eesti"), ("tl", "Filipino"),
+    ("gl", "Galego"), ("ka", "ქართული"), ("is", "Íslenska"), ("ga", "Gaeilge"),
+    ("lv", "Latviešu"), ("lt", "Lietuvių"), ("lb", "Lëtzebuergesch"), ("mk", "Македонски"),
+    ("mg", "Malagasy"), ("mt", "Malti"), ("mn", "Монгол"), ("ne", "नेपाली"),
+    ("ps", "پښتو"), ("sr", "Српски"), ("si", "සිංහල"), ("sl", "Slovenščina"),
+    ("so", "Soomaali"), ("su", "Basa Sunda"), ("tg", "Тоҷикӣ"), ("tk", "Türkmen"),
+    ("cy", "Cymraeg"), ("yi", "ייִדיש"), ("zu", "isiZulu"),
 ]
-
 CIS_CODES = {"ru", "uz", "kk", "be", "ky", "tg", "tk", "az", "hy", "ka", "md"}
 
 
@@ -107,10 +47,10 @@ def extract_json_object(text: str) -> dict:
         data = json.loads(cleaned)
         return data if isinstance(data, dict) else {}
     except Exception:
-        match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
-        if match:
+        m = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+        if m:
             try:
-                data = json.loads(match.group(0))
+                data = json.loads(m.group(0))
                 return data if isinstance(data, dict) else {}
             except Exception:
                 pass
@@ -146,36 +86,29 @@ def translate_with_mymemory(text: str, src: str, dst: str) -> dict:
     if src_code == dst_code:
         return {"translation": text, "transliteration": "", "alternatives": [], "engine": "mymemory"}
 
-    query = {"q": text, "langpair": f"{src_code}|{dst_code}"}
+    q = {"q": text, "langpair": f"{src_code}|{dst_code}"}
     mm_email = (os.getenv("MYMEMORY_EMAIL") or "").strip()
     if mm_email:
-        query["de"] = mm_email
+        q["de"] = mm_email
 
-    params = urllib.parse.urlencode(query)
-    url = f"https://api.mymemory.translated.net/get?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.6"})
+    url = "https://api.mymemory.translated.net/get?" + urllib.parse.urlencode(q)
+    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/2.0"})
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read().decode("utf-8"))
 
-    resp_status = data.get("responseStatus")
-    main_tr = (data.get("responseData") or {}).get("translatedText") or ""
-    if not main_tr or str(resp_status) == "429":
-        raise RuntimeError(f"MyMemory status={resp_status}")
+    if str(data.get("responseStatus")) == "429":
+        raise RuntimeError("MyMemory 429")
+    main_tr = ((data.get("responseData") or {}).get("translatedText") or "").strip()
+    if not main_tr:
+        raise RuntimeError("Empty MyMemory")
 
-    alts = []
-    seen = {main_tr.strip().lower()}
+    alts, seen = [], {main_tr.lower()}
     for m in data.get("matches") or []:
-        cand = str(m.get("translation") or "").strip()
-        if cand and cand.lower() not in seen and len(alts) < 4:
-            alts.append(cand)
-            seen.add(cand.lower())
-
-    return {
-        "translation": main_tr.strip(),
-        "transliteration": "",
-        "alternatives": alts,
-        "engine": "mymemory",
-    }
+        c = str(m.get("translation") or "").strip()
+        if c and c.lower() not in seen and len(alts) < 4:
+            alts.append(c)
+            seen.add(c.lower())
+    return {"translation": main_tr, "transliteration": "", "alternatives": alts, "engine": "mymemory"}
 
 
 HTML_TEMPLATE = """<!doctype html>
@@ -190,7 +123,7 @@ HTML_TEMPLATE = """<!doctype html>
     :root {
       --glass: rgba(255, 255, 255, 0.11);
       --glass-input: rgba(255, 255, 255, 0.08);
-      --glass-strong: rgba(20, 24, 34, 0.74);
+      --glass-strong: rgba(20, 24, 34, 0.76);
       --border: rgba(255, 255, 255, 0.24);
       --highlight: rgba(255, 255, 255, 0.52);
       --glint: rgba(255, 255, 255, 0.16);
@@ -200,206 +133,131 @@ HTML_TEMPLATE = """<!doctype html>
       --chip: rgba(255, 255, 255, 0.15);
       --bg-base: #060709;
       --bg-tint: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), rgba(6, 7, 9, 0.92) 72%);
-      --doodle-stroke: rgba(255, 255, 255, 0.075);
     }
     body.light-theme {
       --glass: rgba(255, 255, 255, 0.62);
       --glass-input: rgba(255, 255, 255, 0.46);
-      --glass-strong: rgba(255, 255, 255, 0.84);
+      --glass-strong: rgba(255, 255, 255, 0.86);
       --border: rgba(255, 255, 255, 0.82);
       --highlight: rgba(255, 255, 255, 0.98);
       --glint: rgba(255, 255, 255, 0.40);
       --text: #0f1624;
       --muted: rgba(15, 22, 36, 0.64);
       --line: rgba(15, 22, 36, 0.15);
-      --chip: rgba(255, 255, 255, 0.70);
+      --chip: rgba(255, 255, 255, 0.72);
       --bg-base: #e6edf8;
       --bg-tint: radial-gradient(circle at 25% 10%, rgba(255, 255, 255, 0.72), rgba(212, 225, 244, 0.82) 75%);
-      --doodle-stroke: rgba(15, 22, 36, 0.08);
     }
-    body[data-bg="green"] {
-      --bg-base: #051810;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(34, 166, 104, 0.66), rgba(4, 20, 13, 0.92) 72%);
-    }
-    body[data-bg="blue"] {
-      --bg-base: #051224;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(36, 124, 228, 0.66), rgba(4, 14, 30, 0.92) 72%);
-    }
-    body[data-bg="purple"] {
-      --bg-base: #130824;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(145, 68, 224, 0.64), rgba(16, 6, 30, 0.93) 72%);
-    }
-    body[data-bg="deep-purple"] {
-      --bg-base: #070212;
-      --bg-tint: radial-gradient(circle at 50% 6%, rgba(56, 14, 108, 0.72), rgba(5, 2, 14, 0.97) 72%);
-    }
-    body[data-bg="orange"] {
-      --bg-base: #1f0e04;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(228, 112, 30, 0.64), rgba(24, 10, 3, 0.93) 72%);
-    }
-    body[data-bg="red"] {
-      --bg-base: #1f060c;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(214, 46, 78, 0.64), rgba(26, 4, 10, 0.93) 72%);
-    }
-    body[data-bg="yellow"] {
-      --bg-base: #1f1903;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(235, 192, 28, 0.62), rgba(26, 20, 3, 0.93) 72%);
-    }
-    body[data-bg="pink"] {
-      --bg-base: #220718;
-      --bg-tint: radial-gradient(circle at 25% 8%, rgba(236, 76, 158, 0.62), rgba(28, 5, 19, 0.93) 72%);
-    }
+    body[data-bg="green"] { --bg-base: #051810; --bg-tint: radial-gradient(circle at 25% 8%, rgba(34, 166, 104, 0.66), rgba(4, 20, 13, 0.92) 72%); }
+    body[data-bg="blue"] { --bg-base: #051224; --bg-tint: radial-gradient(circle at 25% 8%, rgba(36, 124, 228, 0.66), rgba(4, 14, 30, 0.92) 72%); }
+    body[data-bg="purple"] { --bg-base: #130824; --bg-tint: radial-gradient(circle at 25% 8%, rgba(145, 68, 224, 0.64), rgba(16, 6, 30, 0.93) 72%); }
+    body[data-bg="deep-purple"] { --bg-base: #070212; --bg-tint: radial-gradient(circle at 50% 6%, rgba(56, 14, 108, 0.72), rgba(5, 2, 14, 0.97) 72%); }
+    body[data-bg="orange"] { --bg-base: #1f0e04; --bg-tint: radial-gradient(circle at 25% 8%, rgba(228, 112, 30, 0.64), rgba(24, 10, 3, 0.93) 72%); }
+    body[data-bg="red"] { --bg-base: #1f060c; --bg-tint: radial-gradient(circle at 25% 8%, rgba(214, 46, 78, 0.64), rgba(26, 4, 10, 0.93) 72%); }
+    body[data-bg="yellow"] { --bg-base: #1f1903; --bg-tint: radial-gradient(circle at 25% 8%, rgba(235, 192, 28, 0.62), rgba(26, 20, 3, 0.93) 72%); }
+    body[data-bg="pink"] { --bg-base: #220718; --bg-tint: radial-gradient(circle at 25% 8%, rgba(236, 76, 158, 0.62), rgba(28, 5, 19, 0.93) 72%); }
 
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100dvh;
+      margin: 0; min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-      color: var(--text);
-      background-color: var(--bg-base);
+      color: var(--text); background-color: var(--bg-base);
       background-image:
         var(--bg-tint),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1'%3E%3Cpath d='M16 28l18-10-4 18-7-4z'/%3E%3Ccircle cx='82' cy='24' r='9'/%3E%3Cpath d='M78 24h8M82 20v8'/%3E%3Cpath d='M24 84c6-8 16-8 22 0'/%3E%3Crect x='74' y='74' width='20' height='14' rx='4'/%3E%3Cpath d='M56 54l12 8-12 8z'/%3E%3C/g%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1'%3E%3Cpath d='M16 28l18-10-4 18-7-4z'/%3E%3Ccircle cx='82' cy='24' r='9'/%3E%3Cpath d='M78 24h8M82 20v8'/%3E%3Cpath d='M24 84c6-8 16-8 22 0'/%3E%3Crect x='74' y='74' width='20' height='14' rx='4'/%3E%3C/g%3E%3C/svg%3E"),
         var(--bg-photo, url("/bg-dark.jpg"));
       background-size: cover, 120px 120px, cover;
       background-position: center, 0 0, center;
       background-attachment: fixed;
       padding: 14px 14px calc(120px + env(safe-area-inset-bottom));
-      display: flex;
-      justify-content: center;
-      overflow-x: hidden;
+      display: flex; justify-content: center; overflow-x: hidden;
     }
     body.light-theme {
       background-image:
         var(--bg-tint),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='rgba(15,22,36,0.08)' stroke-width='1'%3E%3Cpath d='M16 28l18-10-4 18-7-4z'/%3E%3Ccircle cx='82' cy='24' r='9'/%3E%3Cpath d='M24 84c6-8 16-8 22 0'/%3E%3Crect x='74' y='74' width='20' height='14' rx='4'/%3E%3C/g%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='rgba(15,22,36,0.08)' stroke-width='1'%3E%3Cpath d='M16 28l18-10-4 18-7-4z'/%3E%3Ccircle cx='82' cy='24' r='9'/%3E%3Crect x='74' y='74' width='20' height='14' rx='4'/%3E%3C/g%3E%3C/svg%3E"),
         var(--bg-photo, url("/bg-light.jpg"));
     }
-
     .wrap { width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 12px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-
     .glass-surface {
-      position: relative;
-      isolation: isolate;
-      transform: translateZ(0);
-      background:
-        linear-gradient(155deg, var(--glint) 0%, transparent 45%),
-        var(--glass);
+      position: relative; isolation: isolate; transform: translateZ(0);
+      background: linear-gradient(155deg, var(--glint) 0%, transparent 45%), var(--glass);
       border: 1px solid var(--border);
-      box-shadow:
-        inset 0 1.5px 0 var(--highlight),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-        0 18px 42px rgba(0, 0, 0, 0.36);
-      backdrop-filter: blur(28px) saturate(170%);
-      -webkit-backdrop-filter: blur(28px) saturate(170%);
+      box-shadow: inset 0 1.5px 0 var(--highlight), 0 18px 42px rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(28px) saturate(170%); -webkit-backdrop-filter: blur(28px) saturate(170%);
       overflow: hidden;
     }
-    .glass-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
-      border-radius: 999px;
-    }
+    .glass-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; }
     .btn-ic, .btn-round {
-      color: var(--text);
-      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--text); display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer; font: inherit; border-radius: 999px;
     }
     .btn-ic { width: 42px; height: 42px; font-size: 17px; }
-    .glass-pill .btn-ic {
-      border: none; background: transparent; backdrop-filter: none;
-      box-shadow: none; width: 38px; height: 34px;
-    }
+    .glass-pill .btn-ic { border: 0; background: transparent; backdrop-filter: none; box-shadow: none; width: 38px; height: 34px; }
     .glass-pill .btn-ic.on { background: var(--chip); border: 1px solid var(--border); }
-
     .palette {
-      display: flex; align-items: center; justify-content: flex-start; gap: 9px;
-      padding: 8px 12px; border-radius: 999px;
+      display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 999px;
       overflow-x: auto; scrollbar-width: none;
     }
     .palette::-webkit-scrollbar { display: none; }
-    .swatch {
-      flex: 0 0 auto;
-      width: 24px; height: 24px; border-radius: 999px; cursor: pointer;
-      border: 2px solid rgba(255, 255, 255, 0.65); padding: 0;
-      transition: transform 0.16s ease;
-    }
-    .swatch[data-bg="dark"]        { background: #060709; }
-    .swatch[data-bg="light"]       { background: #eef3fb; }
-    .swatch[data-bg="green"]       { background: #19945c; }
-    .swatch[data-bg="blue"]        { background: #1e73db; }
-    .swatch[data-bg="purple"]      { background: #8c3be0; }
+    .swatch { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 999px; cursor: pointer; border: 2px solid rgba(255,255,255,0.65); padding: 0; }
+    .swatch[data-bg="dark"] { background: #060709; }
+    .swatch[data-bg="light"] { background: #eef3fb; }
+    .swatch[data-bg="green"] { background: #19945c; }
+    .swatch[data-bg="blue"] { background: #1e73db; }
+    .swatch[data-bg="purple"] { background: #8c3be0; }
     .swatch[data-bg="deep-purple"] { background: #26094d; }
-    .swatch[data-bg="orange"]      { background: #de6a1d; }
-    .swatch[data-bg="red"]         { background: #cf2d4d; }
-    .swatch[data-bg="yellow"]      { background: #ebc21c; }
-    .swatch[data-bg="pink"]        { background: #ec4c9e; }
+    .swatch[data-bg="orange"] { background: #de6a1d; }
+    .swatch[data-bg="red"] { background: #cf2d4d; }
+    .swatch[data-bg="yellow"] { background: #ebc21c; }
+    .swatch[data-bg="pink"] { background: #ec4c9e; }
     .swatch.active { transform: scale(1.16); box-shadow: 0 0 0 2px #fff; }
-
     .card { border-radius: 30px; padding: 16px; }
     .src-box {
-      position: relative;
-      padding: 12px 14px 14px;
-      border-radius: 22px;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.08) 100%),
-        var(--glass-input);
-      border: 1px solid var(--border);
-      box-shadow: inset 0 1px 0 var(--highlight);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      position: relative; padding: 12px 14px 14px; border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03)), var(--glass-input);
+      border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--highlight);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     }
     textarea {
       width: 100%; min-height: 104px; border: 0; outline: 0; resize: none;
-      background: transparent; color: var(--text); font: inherit; font-size: 26px;
-      line-height: 1.24; padding-right: 38px;
+      background: transparent; color: var(--text); font: inherit; font-size: 26px; line-height: 1.24; padding-right: 38px;
     }
     textarea::placeholder { color: var(--muted); }
-    .x-btn {
-      position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
-      border-radius: 999px; border: 0; background: var(--chip); color: var(--text);
-      cursor: pointer; font-size: 14px;
-    }
+    .x-btn { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 999px; border: 0; background: var(--chip); color: var(--text); cursor: pointer; }
     .dst-box { padding: 16px 4px 2px; display: flex; flex-direction: column; gap: 12px; }
     .out-main { font-size: 28px; font-weight: 600; line-height: 1.22; min-height: 44px; word-break: break-word; }
     .out-sub { font-size: 14px; color: var(--muted); }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-      border: 1px solid var(--border); background: var(--chip); color: var(--text);
-      border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer;
-    }
+    .chip { border: 1px solid var(--border); background: var(--chip); color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
     .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
     .actions-g { display: flex; align-items: center; gap: 8px; }
     .media { display: flex; justify-content: center; gap: 16px; }
     .btn-round { width: 54px; height: 54px; font-size: 20px; }
-    .btn-ic svg, .btn-round svg {
-      width: 22px; height: 22px;
-      stroke: currentColor; fill: none;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    .btn-ic svg, .btn-round svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .learn, .account { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .learn.open, .account.open { display: flex; }
+    .inp { width: 100%; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--glass-input); color: var(--text); font: inherit; font-size: 14px; }
+    .history-screen {
+      position: fixed; inset: 0; z-index: 120; display: none; flex-direction: column; gap: 14px;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+      background: var(--glass-strong); backdrop-filter: blur(34px) saturate(180%); -webkit-backdrop-filter: blur(34px) saturate(180%);
+      overflow-y: auto;
     }
-    .learn, .history, .account { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-    .learn.open, .history.open, .account.open { display: flex; }
-    .inp {
-      width: 100%; padding: 10px 12px; border-radius: 14px;
-      border: 1px solid var(--border); background: var(--glass-input); color: var(--text); font: inherit; font-size: 14px;
-    }
-    .hist-item {
-      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
-      padding: 10px 12px; border-radius: 16px; background: var(--chip); border: 1px solid var(--line);
-      cursor: pointer; font-size: 14px;
-    }
-    .hist-src { color: var(--muted); font-size: 12px; }
+    .history-screen.open { display: flex; }
+    .hist-top { display: flex; align-items: center; justify-content: space-between; max-width: 450px; width: 100%; margin: 0 auto; }
+    .hist-list { display: flex; flex-direction: column; gap: 10px; max-width: 450px; width: 100%; margin: 0 auto; }
+    .hist-item { padding: 12px 14px; border-radius: 18px; background: var(--chip); border: 1px solid var(--border); cursor: pointer; }
+    .hist-src { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
     .dock {
       position: fixed; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
-      max-width: 450px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr;
-      gap: 10px; align-items: center; z-index: 50;
+      max-width: 450px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; z-index: 50;
     }
     .sel, .swap {
-      height: 50px; border-radius: 999px;
-      background: var(--glass-strong); border: 1px solid var(--border); color: var(--text);
-      box-shadow: inset 0 1.5px 0 var(--highlight), 0 14px 34px rgba(0, 0, 0, 0.38);
-      backdrop-filter: blur(28px) saturate(170%);
-      -webkit-backdrop-filter: blur(28px) saturate(170%);
-      font: inherit; font-size: 15px; font-weight: 500;
+      height: 50px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--border);
+      color: var(--text); box-shadow: inset 0 1.5px 0 var(--highlight), 0 14px 34px rgba(0,0,0,0.38);
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); font: inherit; font-size: 15px; font-weight: 500;
     }
     .sel { width: 100%; padding: 0 14px; text-align: center; outline: 0; }
     .swap { width: 50px; font-size: 19px; cursor: pointer; }
@@ -417,12 +275,12 @@ HTML_TEMPLATE = """<!doctype html>
         <button class="btn-ic" id="mAlt" type="button" aria-label="Variants">✦</button>
         <button class="btn-ic" id="mLearn" type="button" aria-label="Learn">🎓</button>
       </div>
-      <button class="btn-ic glass-surface" id="bookmarkBtn" type="button" aria-label="Saved history">
+      <button class="btn-ic glass-surface" id="bookmarkBtn" type="button" aria-label="History">
         <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
       </button>
     </div>
 
-    <div class="palette glass-surface" id="palette" aria-label="Background palette">
+    <div class="palette glass-surface" id="palette">
       <button class="swatch active" type="button" data-bg="dark" aria-label="Black"></button>
       <button class="swatch" type="button" data-bg="light" aria-label="Light"></button>
       <button class="swatch" type="button" data-bg="green" aria-label="Green"></button>
@@ -460,12 +318,8 @@ HTML_TEMPLATE = """<!doctype html>
         </div>
         <div class="account" id="accountBox">
           <input class="inp" id="accName" type="text" placeholder="Имя / профиль">
-          <input class="inp" id="accEmail" type="email" placeholder="Email (для заметок)">
+          <input class="inp" id="accEmail" type="email" placeholder="Email">
           <button class="chip" id="saveAccount" type="button">Сохранить</button>
-        </div>
-        <div class="history" id="historyBox">
-          <div id="historyList"></div>
-          <button class="chip" id="clearHistory" type="button">Очистить историю</button>
         </div>
         <div class="learn" id="learnBox">
           <div class="hint" id="learnPrompt"></div>
@@ -499,6 +353,17 @@ HTML_TEMPLATE = """<!doctype html>
     <div class="hint" id="status"></div>
   </div>
 
+  <div class="history-screen" id="historyScreen" aria-label="History">
+    <div class="hist-top">
+      <button class="btn-ic glass-surface" id="closeHistory" type="button" aria-label="Back">✕</button>
+      <strong>История (24ч)</strong>
+      <button class="btn-ic glass-surface" id="clearHistory" type="button" aria-label="Delete all">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </button>
+    </div>
+    <div class="hist-list" id="historyList"></div>
+  </div>
+
   <div class="dock" id="dock">
     <select class="sel" id="srcLang"></select>
     <button class="swap" id="swapBtn" type="button" aria-label="Swap">⇄</button>
@@ -515,8 +380,8 @@ HTML_TEMPLATE = """<!doctype html>
     const chips = document.getElementById("chips");
     const statusEl = document.getElementById("status");
     const learnBox = document.getElementById("learnBox");
-    const historyBox = document.getElementById("historyBox");
     const accountBox = document.getElementById("accountBox");
+    const historyScreen = document.getElementById("historyScreen");
     const historyList = document.getElementById("historyList");
 
     srcSel.add(new Option("Auto", "auto"));
@@ -527,34 +392,21 @@ HTML_TEMPLATE = """<!doctype html>
     srcSel.value = "auto";
     dstSel.value = "en";
 
-    let lastAlts = [];
-    let showAlts = true;
-    let timer = null;
-    let lastSentKey = "";
-    const CACHE_KEY = "tg_cache_v6";
+    let lastAlts = [], showAlts = true, timer = null, lastSentKey = "";
+    const CACHE_KEY = "tg_cache_v7";
     const HIST_KEY = "tg_history_24h_v1";
     const ACC_KEY = "tg_account_v1";
     const HISTORY_TTL_MS = 24 * 60 * 60 * 1000;
 
-    function closePanels(exceptId = "") {
-      if (exceptId !== "historyBox") historyBox.classList.remove("open");
-      if (exceptId !== "accountBox") accountBox.classList.remove("open");
-      if (exceptId !== "learnBox") learnBox.classList.remove("open");
-    }
-
-    function loadAccount() {
-      try {
-        const acc = JSON.parse(localStorage.getItem(ACC_KEY) || "{}");
-        document.getElementById("accName").value = acc.name || "";
-        document.getElementById("accEmail").value = acc.email || "";
-      } catch (e) {}
-    }
-    loadAccount();
+    try {
+      const acc = JSON.parse(localStorage.getItem(ACC_KEY) || "{}");
+      document.getElementById("accName").value = acc.name || "";
+      document.getElementById("accEmail").value = acc.email || "";
+    } catch (e) {}
 
     document.getElementById("accountBtn").onclick = () => {
-      const willOpen = !accountBox.classList.contains("open");
-      closePanels(willOpen ? "accountBox" : "");
-      if (willOpen) accountBox.classList.add("open");
+      learnBox.classList.remove("open");
+      accountBox.classList.toggle("open");
     };
     document.getElementById("saveAccount").onclick = () => {
       try {
@@ -566,15 +418,11 @@ HTML_TEMPLATE = """<!doctype html>
       } catch (e) {}
     };
 
-    function getCache() {
-      try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) { return {}; }
-    }
+    function getCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) { return {}; } }
     function setCache(key, val) {
       try {
-        const c = getCache();
-        c[key] = val;
-        const keys = Object.keys(c);
-        if (keys.length > 120) delete c[keys[0]];
+        const c = getCache(); c[key] = val;
+        const keys = Object.keys(c); if (keys.length > 120) delete c[keys[0]];
         localStorage.setItem(CACHE_KEY, JSON.stringify(c));
       } catch (e) {}
     }
@@ -583,50 +431,38 @@ HTML_TEMPLATE = """<!doctype html>
       try {
         const now = Date.now();
         const raw = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
-        const fresh = Array.isArray(raw)
-          ? raw.filter((x) => x && typeof x.savedAt === "number" && (now - x.savedAt) < HISTORY_TTL_MS)
-          : [];
-        localStorage.setItem(HIST_KEY, JSON.stringify(fresh.slice(0, 60)));
+        const fresh = Array.isArray(raw) ? raw.filter((x) => x && typeof x.savedAt === "number" && (now - x.savedAt) < HISTORY_TTL_MS) : [];
+        localStorage.setItem(HIST_KEY, JSON.stringify(fresh.slice(0, 100)));
         return fresh;
       } catch (e) { return []; }
     }
     function pushHistory(src, dst, translation) {
       if (!src || !translation) return;
       try {
-        const now = Date.now();
         const list = getHistory().filter((x) => !(x.src === src && x.dst === dst));
-        list.unshift({ src, dst, translation, savedAt: now });
-        localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 60)));
-        renderHistory();
+        list.unshift({ src, dst, translation, savedAt: Date.now() });
+        localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 100)));
       } catch (e) {}
     }
     function renderHistory() {
       const list = getHistory();
       historyList.innerHTML = "";
-      if (!list.length) {
-        historyList.innerHTML = '<div class="hint">—</div>';
-        return;
-      }
+      if (!list.length) { historyList.innerHTML = '<div class="hint">История пуста</div>'; return; }
       list.forEach((item) => {
         const row = document.createElement("div");
         row.className = "hist-item";
-        row.innerHTML = `<div><div class="hist-src">${item.src}</div><div>${item.translation}</div></div>`;
+        row.innerHTML = `<div class="hist-src">${item.src}</div><div>${item.translation}</div>`;
         row.onclick = () => {
-          srcText.value = item.src;
-          outText.textContent = item.translation;
-          historyBox.classList.remove("open");
+          srcText.value = item.src; outText.textContent = item.translation;
+          historyScreen.classList.remove("open");
         };
         historyList.appendChild(row);
       });
     }
-    renderHistory();
-    setInterval(renderHistory, 60 * 1000);
+    setInterval(getHistory, 60 * 1000);
 
-    document.getElementById("bookmarkBtn").onclick = () => {
-      const willOpen = !historyBox.classList.contains("open");
-      closePanels(willOpen ? "historyBox" : "");
-      if (willOpen) { historyBox.classList.add("open"); renderHistory(); }
-    };
+    document.getElementById("bookmarkBtn").onclick = () => { renderHistory(); historyScreen.classList.add("open"); };
+    document.getElementById("closeHistory").onclick = () => historyScreen.classList.remove("open");
     document.getElementById("clearHistory").onclick = () => {
       try { localStorage.removeItem(HIST_KEY); } catch (e) {}
       renderHistory();
@@ -637,22 +473,14 @@ HTML_TEMPLATE = """<!doctype html>
       document.body.classList.toggle("light-theme", val === "light");
       if (val === "dark" || val === "light") document.body.removeAttribute("data-bg");
       else document.body.setAttribute("data-bg", val);
-      document.querySelectorAll("#palette .swatch").forEach((el) => {
-        el.classList.toggle("active", el.dataset.bg === val);
-      });
+      document.querySelectorAll("#palette .swatch").forEach((el) => el.classList.toggle("active", el.dataset.bg === val));
       try { localStorage.setItem("tg_bg", val); } catch (e) {}
     }
-
     let savedBg = "dark";
     try { savedBg = localStorage.getItem("tg_bg") || "dark"; } catch (e) {}
     applyBg(savedBg);
-
-    document.querySelectorAll("#palette .swatch").forEach((btn) => {
-      btn.onclick = () => applyBg(btn.dataset.bg);
-    });
-    document.getElementById("themeBtn").onclick = () => {
-      applyBg(document.body.classList.contains("light-theme") ? "dark" : "light");
-    };
+    document.querySelectorAll("#palette .swatch").forEach((btn) => { btn.onclick = () => applyBg(btn.dataset.bg); });
+    document.getElementById("themeBtn").onclick = () => applyBg(document.body.classList.contains("light-theme") ? "dark" : "light");
 
     function drawAlts(list) {
       lastAlts = Array.isArray(list) ? list.slice(0, 4) : [];
@@ -660,9 +488,7 @@ HTML_TEMPLATE = """<!doctype html>
       if (!showAlts) return;
       lastAlts.forEach((item) => {
         const b = document.createElement("button");
-        b.type = "button";
-        b.className = "chip";
-        b.textContent = item;
+        b.type = "button"; b.className = "chip"; b.textContent = item;
         b.onclick = () => { outText.textContent = item; };
         chips.appendChild(b);
       });
@@ -670,121 +496,68 @@ HTML_TEMPLATE = """<!doctype html>
 
     async function translateNow(force = false) {
       const text = srcText.value.trim();
-      if (!text) {
-        outText.textContent = "";
-        outSub.textContent = "";
-        drawAlts([]);
-        statusEl.textContent = "";
-        lastSentKey = "";
-        return;
-      }
+      if (!text) { outText.textContent = ""; outSub.textContent = ""; drawAlts([]); statusEl.textContent = ""; lastSentKey = ""; return; }
       const key = `${srcSel.value}|${dstSel.value}|${text}`;
       if (!force && key === lastSentKey) return;
       lastSentKey = key;
 
       const cached = getCache()[key];
       if (!force && cached) {
-        outText.textContent = cached.translation || "";
-        outSub.textContent = cached.transliteration || "";
-        drawAlts(cached.alternatives || []);
-        pushHistory(text, dstSel.value, cached.translation || "");
-        statusEl.textContent = "";
-        return;
+        outText.textContent = cached.translation || ""; outSub.textContent = cached.transliteration || "";
+        drawAlts(cached.alternatives || []); pushHistory(text, dstSel.value, cached.translation || "");
+        statusEl.textContent = ""; return;
       }
 
       statusEl.textContent = "...";
       try {
         const r = await fetch("/api/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, src: srcSel.value, dst: dstSel.value, glossary: [] })
         });
         const j = await r.json();
         if (!r.ok) { statusEl.textContent = j.error || "Error"; return; }
-        outText.textContent = j.translation || "";
-        outSub.textContent = j.transliteration || "";
-        drawAlts(j.alternatives || []);
-        setCache(key, j);
-        pushHistory(text, dstSel.value, j.translation || "");
+        outText.textContent = j.translation || ""; outSub.textContent = j.transliteration || "";
+        drawAlts(j.alternatives || []); setCache(key, j); pushHistory(text, dstSel.value, j.translation || "");
         statusEl.textContent = "";
-      } catch (e) {
-        statusEl.textContent = "Network";
-      }
+      } catch (e) { statusEl.textContent = "Network"; }
     }
 
-    srcText.addEventListener("input", () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => translateNow(false), 750);
-    });
+    srcText.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => translateNow(false), 750); });
     srcSel.onchange = () => translateNow(true);
     dstSel.onchange = () => translateNow(true);
 
     document.getElementById("clearBtn").onclick = () => {
-      srcText.value = "";
-      outText.textContent = "";
-      outSub.textContent = "";
-      drawAlts([]);
-      statusEl.textContent = "";
-      lastSentKey = "";
+      srcText.value = ""; outText.textContent = ""; outSub.textContent = ""; drawAlts([]); statusEl.textContent = ""; lastSentKey = "";
     };
-
     document.getElementById("swapBtn").onclick = () => {
-      const a = srcSel.value;
-      const b = dstSel.value;
-      srcSel.value = b === "auto" ? "en" : b;
-      dstSel.value = a === "auto" ? "ru" : a;
-      if (outText.textContent.trim()) {
-        srcText.value = outText.textContent.trim();
-        translateNow(true);
-      }
+      const a = srcSel.value, b = dstSel.value;
+      srcSel.value = b === "auto" ? "en" : b; dstSel.value = a === "auto" ? "ru" : a;
+      if (outText.textContent.trim()) { srcText.value = outText.textContent.trim(); translateNow(true); }
     };
-
     document.getElementById("altToggle").onclick = () => { showAlts = !showAlts; drawAlts(lastAlts); };
-    document.getElementById("mTr").onclick = () => { closePanels(""); showAlts = true; drawAlts(lastAlts); };
-    document.getElementById("mAlt").onclick = () => { closePanels(""); showAlts = true; drawAlts(lastAlts); translateNow(true); };
-    document.getElementById("mLearn").onclick = () => {
-      const willOpen = !learnBox.classList.contains("open");
-      closePanels(willOpen ? "learnBox" : "");
-      if (willOpen) learnBox.classList.add("open");
-    };
+    document.getElementById("mTr").onclick = () => { accountBox.classList.remove("open"); learnBox.classList.remove("open"); showAlts = true; drawAlts(lastAlts); };
+    document.getElementById("mAlt").onclick = () => { accountBox.classList.remove("open"); learnBox.classList.remove("open"); showAlts = true; drawAlts(lastAlts); translateNow(true); };
+    document.getElementById("mLearn").onclick = () => { accountBox.classList.remove("open"); learnBox.classList.toggle("open"); };
 
     async function copyVal(v) {
       const text = String(v || "").trim();
-      if (!text) {
-        statusEl.textContent = "Нет перевода";
-        return;
-      }
+      if (!text) { statusEl.textContent = "Нет перевода"; return; }
       try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-          statusEl.textContent = "✓";
-          return;
-        }
+        if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); statusEl.textContent = "✓"; return; }
       } catch (e) {}
-
       try {
         const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, text.length);
-        const ok = document.execCommand("copy");
-        document.body.removeChild(ta);
+        ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy"); document.body.removeChild(ta);
         statusEl.textContent = ok ? "✓" : "Ошибка копирования";
-      } catch (e) {
-        statusEl.textContent = "Ошибка копирования";
-      }
+      } catch (e) { statusEl.textContent = "Ошибка копирования"; }
     }
     document.getElementById("copyOut").onclick = () => copyVal(outText.textContent);
     document.getElementById("speakBtn").onclick = () => {
       const t = outText.textContent.trim();
       if (!t || !window.speechSynthesis) return;
-      const u = new SpeechSynthesisUtterance(t);
-      u.lang = dstSel.value;
-      window.speechSynthesis.speak(u);
+      const u = new SpeechSynthesisUtterance(t); u.lang = dstSel.value; window.speechSynthesis.speak(u);
     };
 
     async function sendImage(file) {
@@ -793,8 +566,7 @@ HTML_TEMPLATE = """<!doctype html>
       reader.onload = async () => {
         const b64 = String(reader.result).split(",")[1] || "";
         const r = await fetch("/api/vision", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ image_base64: b64, mime_type: file.type || "image/jpeg", dst: dstSel.value })
         });
         const j = await r.json();
@@ -804,12 +576,10 @@ HTML_TEMPLATE = """<!doctype html>
       };
       reader.readAsDataURL(file);
     }
-
     ["fGal", "fCam", "fAny"].forEach((id) => {
       const el = document.getElementById(id);
       el.onchange = async () => {
-        const f = el.files && el.files[0];
-        if (!f) return;
+        const f = el.files && el.files[0]; if (!f) return;
         if (f.type && f.type.startsWith("image/")) sendImage(f);
         else { srcText.value = await f.text(); translateNow(true); }
       };
@@ -818,8 +588,7 @@ HTML_TEMPLATE = """<!doctype html>
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     document.getElementById("micBtn").onclick = () => {
       if (!SR) return;
-      const rec = new SR();
-      rec.lang = srcSel.value === "auto" ? "ru-RU" : srcSel.value;
+      const rec = new SR(); rec.lang = srcSel.value === "auto" ? "ru-RU" : srcSel.value;
       rec.onresult = (e) => { srcText.value = e.results[0][0].transcript; translateNow(true); };
       rec.start();
     };
@@ -827,8 +596,7 @@ HTML_TEMPLATE = """<!doctype html>
     let targetPhrase = "Hello";
     document.getElementById("newTask").onclick = async () => {
       const r = await fetch("/api/learn/task", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ src: srcSel.value, dst: dstSel.value, level: "beginner" })
       });
       const j = await r.json();
@@ -836,13 +604,11 @@ HTML_TEMPLATE = """<!doctype html>
       document.getElementById("learnPrompt").textContent = `${j.prompt || ""} ${targetPhrase}`.trim();
     };
 
-    let recorder = null;
-    let chunks = [];
+    let recorder = null, chunks = [];
     document.getElementById("recBtn").onclick = async () => {
       if (!recorder || recorder.state === "inactive") {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        chunks = [];
-        recorder = new MediaRecorder(stream);
+        chunks = []; recorder = new MediaRecorder(stream);
         recorder.ondataavailable = (e) => chunks.push(e.data);
         recorder.onstop = async () => {
           const blob = new Blob(chunks, { type: "audio/webm" });
@@ -850,8 +616,7 @@ HTML_TEMPLATE = """<!doctype html>
           reader.onload = async () => {
             const b64 = String(reader.result).split(",")[1] || "";
             const r = await fetch("/api/learn/check", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
+              method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ audio_base64: b64, mime_type: "audio/webm", target_phrase: targetPhrase, ui_lang: "{{ ui }}" })
             });
             const j = await r.json();
@@ -859,12 +624,8 @@ HTML_TEMPLATE = """<!doctype html>
           };
           reader.readAsDataURL(blob);
         };
-        recorder.start();
-        statusEl.textContent = "●";
-      } else {
-        recorder.stop();
-        statusEl.textContent = "";
-      }
+        recorder.start(); statusEl.textContent = "●";
+      } else { recorder.stop(); statusEl.textContent = ""; }
     };
 
     const dock = document.getElementById("dock");
@@ -899,31 +660,19 @@ def api_translate():
     dst = str(d.get("dst", "en")).strip()
     if not text:
         return jsonify({"error": "Empty text."}), 400
-
     mm_err = None
     try:
-        res = translate_with_mymemory(text, src, dst)
-        return jsonify(res)
+        return jsonify(translate_with_mymemory(text, src, dst))
     except Exception as e:
         mm_err = str(e)
-
     client = get_client()
     if not client:
-        return jsonify({"error": f"MyMemory failed ({mm_err}) and GEMINI_API_KEY is not set."}), 502
-    prompt = (
-        f"{format_glossary_prompt(d.get('glossary', []))}"
-        f"Translate from {src} to {dst}. "
-        f"Return JSON with keys: translation, transliteration, alternatives (array of up to 4 short variants).\n{text}"
-    )
+        return jsonify({"error": f"MyMemory failed ({mm_err})"}), 502
+    prompt = f"{format_glossary_prompt(d.get('glossary', []))}Translate from {src} to {dst}. Return JSON: translation, transliteration, alternatives.\n{text}"
     try:
         r = client.models.generate_content(model=MODEL_NAME, contents=prompt)
         p = extract_json_object(r.text or "")
-        return jsonify({
-            "translation": p.get("translation") or (r.text or "").strip(),
-            "transliteration": p.get("transliteration", ""),
-            "alternatives": p.get("alternatives", []),
-            "engine": "gemini",
-        })
+        return jsonify({"translation": p.get("translation") or (r.text or "").strip(), "transliteration": p.get("transliteration", ""), "alternatives": p.get("alternatives", []), "engine": "gemini"})
     except Exception as e:
         return jsonify({"error": f"MyMemory: {mm_err}; Gemini: {e}"}), 502
 
@@ -937,17 +686,10 @@ def api_vision():
     if not d.get("image_base64"):
         return jsonify({"error": "Missing image."}), 400
     try:
-        part = types.Part.from_bytes(
-            data=base64.b64decode(d["image_base64"]),
-            mime_type=d.get("mime_type", "image/jpeg"),
-        )
-        prompt = f"Extract text and translate to {d.get('dst', 'en')}. Return JSON: detected_text, translation."
-        r = client.models.generate_content(model=MODEL_NAME, contents=[part, prompt])
+        part = types.Part.from_bytes(data=base64.b64decode(d["image_base64"]), mime_type=d.get("mime_type", "image/jpeg"))
+        r = client.models.generate_content(model=MODEL_NAME, contents=[part, f"Extract text and translate to {d.get('dst', 'en')}. Return JSON: detected_text, translation."])
         p = extract_json_object(r.text or "")
-        return jsonify({
-            "detected_text": p.get("detected_text", ""),
-            "translation": p.get("translation") or (r.text or "").strip(),
-        })
+        return jsonify({"detected_text": p.get("detected_text", ""), "translation": p.get("translation") or (r.text or "").strip()})
     except Exception as e:
         return jsonify({"error": f"Vision failed: {e}"}), 502
 
@@ -959,16 +701,9 @@ def api_learn_task():
         return jsonify({"error": "GEMINI_API_KEY is not configured."}), 500
     d = request.get_json(silent=True) or {}
     try:
-        prompt = (
-            f"Short speaking task from {d.get('src', 'ru')} to {d.get('dst', 'en')} "
-            f"({d.get('level', 'beginner')}). Return JSON: prompt, target_phrase."
-        )
-        r = client.models.generate_content(model=MODEL_NAME, contents=prompt)
+        r = client.models.generate_content(model=MODEL_NAME, contents=f"Short speaking task from {d.get('src', 'ru')} to {d.get('dst', 'en')} ({d.get('level', 'beginner')}). Return JSON: prompt, target_phrase.")
         p = extract_json_object(r.text or "")
-        return jsonify({
-            "prompt": p.get("prompt", "Say:"),
-            "target_phrase": p.get("target_phrase", "Hello"),
-        })
+        return jsonify({"prompt": p.get("prompt", "Say:"), "target_phrase": p.get("target_phrase", "Hello")})
     except Exception as e:
         return jsonify({"error": f"Task failed: {e}"}), 502
 
@@ -984,15 +719,8 @@ def api_learn_check():
     ui = str(d.get("ui_lang", "en"))
     retry = "Попробуйте ещё раз произнести" if ui == "ru" else "Try speaking again"
     try:
-        part = types.Part.from_bytes(
-            data=base64.b64decode(d["audio_base64"]),
-            mime_type=d.get("mime_type", "audio/webm"),
-        )
-        prompt = (
-            f"Check pronunciation of '{d.get('target_phrase', '')}'. "
-            f"Return JSON: score (0-100), passed (bool), feedback."
-        )
-        r = client.models.generate_content(model=MODEL_NAME, contents=[part, prompt])
+        part = types.Part.from_bytes(data=base64.b64decode(d["audio_base64"]), mime_type=d.get("mime_type", "audio/webm"))
+        r = client.models.generate_content(model=MODEL_NAME, contents=[part, f"Check pronunciation of '{d.get('target_phrase', '')}'. Return JSON: score, passed, feedback."])
         p = extract_json_object(r.text or "")
         score = int(p.get("score", 0) or 0)
         passed = bool(p.get("passed", score >= 70))
@@ -1021,8 +749,6 @@ def bg_light_jpg():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
-       
-      
     
 
       
