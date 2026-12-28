@@ -262,6 +262,29 @@ HTML_TEMPLATE = """<!doctype html>
     .sel { width: 100%; padding: 0 14px; text-align: center; outline: 0; }
     .swap { width: 50px; font-size: 19px; cursor: pointer; }
     .hint { font-size: 13px; color: var(--muted); min-height: 18px; word-break: break-word; }
+    .glass-modal {
+      position: fixed; inset: 0; z-index: 250;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    .glass-modal.open { display: flex; }
+    .glass-modal-card {
+      width: 100%; max-width: 340px; padding: 20px; border-radius: 26px;
+      background: linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255,255,255,0.34);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 24px 60px rgba(0,0,0,0.5);
+      backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%);
+      color: #f7f9fd;
+    }
+    .glass-modal-text { font-size: 16px; line-height: 1.4; margin-bottom: 18px; }
+    .glass-modal-actions { display: flex; gap: 10px; }
+    .glass-btn {
+      flex: 1; height: 44px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.14); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .glass-btn.danger { color: #ff6b7a; background: rgba(255, 75, 95, 0.16); }
+    .snap-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 240; }
   </style>
 </head>
 <body>
@@ -340,6 +363,17 @@ HTML_TEMPLATE = """<!doctype html>
       <label class="btn-round glass-surface" aria-label="Camera">
         <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
         <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+        <div class="glass-modal" id="clearConfirmModal" aria-hidden="true">
+    <div class="glass-modal-card">
+      <div class="glass-modal-text">
+        История переводов будет удалена. Это никак не повлияет на сохраненные переводы.
+      </div>
+      <div class="glass-modal-actions">
+        <button type="button" class="glass-btn cancel" id="cancelClearBtn">Отмена</button>
+        <button type="button" class="glass-btn danger" id="confirmClearBtn">Очистить</button>
+      </div>
+    </div>
+  </div>
       </label>
       <button class="btn-round glass-surface" id="micBtn" type="button" aria-label="Mic">
         <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg>
@@ -429,10 +463,10 @@ HTML_TEMPLATE = """<!doctype html>
 
     function getHistory() {
       try {
-        const now = Date.now();
-        const raw = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
-        const fresh = Array.isArray(raw) ? raw.filter((x) => x && typeof x.savedAt === "number" && (now - x.savedAt) < HISTORY_TTL_MS) : [];
-        localStorage.setItem(HIST_KEY, JSON.stringify(fresh.slice(0, 100)));
+        document.getElementById("clearHistory").onclick = () => openClearConfirm();
+        
+        
+        
         return fresh;
       } catch (e) { return []; }
     }
@@ -606,6 +640,84 @@ HTML_TEMPLATE = """<!doctype html>
 
     let recorder = null, chunks = [];
     document.getElementById("recBtn").onclick = async () => {
+    const clearModal = document.getElementById("clearConfirmModal");
+    const cancelClearBtn = document.getElementById("cancelClearBtn");
+    const confirmClearBtn = document.getElementById("confirmClearBtn");
+
+    function openClearConfirm() {
+      if (clearModal) { clearModal.classList.add("open"); clearModal.setAttribute("aria-hidden", "false"); }
+    }
+    function closeClearConfirm() {
+      if (clearModal) { clearModal.classList.remove("open"); clearModal.setAttribute("aria-hidden", "true"); }
+    }
+
+    function dissolveHistoryWithSand(onDone) {
+      const items = Array.from(document.querySelectorAll("#historyList .hist-item"));
+      if (!items.length) { onDone(); return; }
+
+      const canvas = document.createElement("canvas");
+      canvas.className = "snap-canvas";
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      document.body.appendChild(canvas);
+      const ctx = canvas.getContext("2d");
+
+      const particles = [];
+      items.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const count = Math.min(90, Math.floor((r.width * r.height) / 420));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: r.left + Math.random() * r.width,
+            y: r.top + Math.random() * r.height,
+            vx: (Math.random() - 0.35) * 3.2,
+            vy: -0.6 - Math.random() * 2.2,
+            size: 1.2 + Math.random() * 2.4,
+            alpha: 0.9,
+            color: Math.random() > 0.5 ? "rgba(255,255,255," : "rgba(210,220,245,"
+          });
+        }
+        el.style.transition = "opacity 0.45s ease, transform 0.45s ease";
+        el.style.opacity = "0";
+        el.style.transform = "scale(0.96)";
+      });
+
+      let frame = 0;
+      const maxFrames = 38;
+      function tick() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.06;
+          p.alpha = Math.max(0, 1 - frame / maxFrames);
+          ctx.fillStyle = p.color + p.alpha + ")";
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        if (frame < maxFrames) {
+          requestAnimationFrame(tick);
+        } else {
+          canvas.remove();
+          onDone();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (cancelClearBtn) cancelClearBtn.onclick = closeClearConfirm;
+    if (clearModal) clearModal.onclick = (e) => { if (e.target === clearModal) closeClearConfirm(); };
+
+    if (confirmClearBtn) {
+      confirmClearBtn.onclick = () => {
+        closeClearConfirm();
+        dissolveHistoryWithSand(() => {
+          try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+          if (typeof renderHistory === "function") renderHistory();
+        });
+      };
+    }
       if (!recorder || recorder.state === "inactive") {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         chunks = []; recorder = new MediaRecorder(stream);
