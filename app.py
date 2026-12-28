@@ -2,6 +2,8 @@ import base64
 import json
 import os
 import re
+import urllib.parse
+import urllib.request
 from flask import Flask, jsonify, render_template_string, request, send_from_directory
 from google import genai
 from google.genai import types
@@ -10,7 +12,6 @@ app = Flask(__name__)
 MODEL_NAME = "gemini-3.5-flash"
 
 LANGUAGES_77 = [
-    ("auto", "Авто"),
     ("en", "English"),
     ("ru", "Русский"),
     ("uz", "O'zbek"),
@@ -137,6 +138,41 @@ def detect_default_ui_lang(header_value: str) -> str:
     return "en"
 
 
+def translate_with_mymemory(text: str, src: str, dst: str) -> dict:
+    src_code = (src or "auto").strip().lower()
+    dst_code = (dst or "en").strip().lower()
+    if src_code == "auto":
+        # Простое автоопределение кириллицы/латиницы, т.к. MyMemory требует конкретную пару
+        src_code = "ru" if re.search(r"[А-Яа-яЁё]", text) else "en"
+    if src_code == dst_code:
+        return {"translation": text, "transliteration": "", "alternatives": [], "engine": "mymemory"}
+
+    params = urllib.parse.urlencode({"q": text, "langpair": f"{src_code}|{dst_code}"})
+    url = f"https://api.mymemory.translated.net/get?{params}"
+    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.0"})
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    main_tr = (data.get("responseData") or {}).get("translatedText") or ""
+    if not main_tr:
+        raise RuntimeError("Empty MyMemory response")
+
+    alts = []
+    seen = {main_tr.strip().lower()}
+    for m in data.get("matches") or []:
+        cand = str(m.get("translation") or "").strip()
+        if cand and cand.lower() not in seen and len(alts) < 4:
+            alts.append(cand)
+            seen.add(cand.lower())
+
+    return {
+        "translation": main_tr.strip(),
+        "transliteration": "",
+        "alternatives": alts,
+        "engine": "mymemory",
+    }
+
+
 HTML_TEMPLATE = """<!doctype html>
 <html lang="{{ ui }}">
 <head>
@@ -147,328 +183,247 @@ HTML_TEMPLATE = """<!doctype html>
   <link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg">
   <style>
     :root {
-      --bg: #111318;
-      --glass: rgba(34, 37, 45, 0.72);
-      --glass-strong: rgba(46, 50, 60, 0.82);
-      --border: rgba(255, 255, 255, 0.16);
-      --text: #f5f7fb;
-      --muted: #aeb6c7;
-      --divider: rgba(255, 255, 255, 0.14);
-      --chip-bg: rgba(255, 255, 255, 0.09);
+      --glass: rgba(255, 255, 255, 0.11);
+      --glass-input: rgba(255, 255, 255, 0.08);
+      --glass-strong: rgba(28, 32, 44, 0.62);
+      --border: rgba(255, 255, 255, 0.24);
+      --highlight: rgba(255, 255, 255, 0.42);
+      --text: #f6f8fc;
+      --muted: rgba(246, 248, 252, 0.62);
+      --line: rgba(255, 255, 255, 0.18);
+      --chip: rgba(255, 255, 255, 0.14);
+      --bg-base: #0b0e16;
+      --bg-tint: rgba(12, 16, 28, 0.48);
+      --bg-photo: url("/bg-dark.jpg");
     }
     body.light-theme {
-      --bg: #e9eef7;
-      --glass: rgba(255, 255, 255, 0.74);
-      --glass-strong: rgba(255, 255, 255, 0.88);
-      --border: rgba(18, 24, 38, 0.14);
-      --text: #121826;
-      --muted: #515c73;
-      --divider: rgba(18, 24, 38, 0.12);
-      --chip-bg: rgba(18, 24, 38, 0.06);
+      --glass: rgba(255, 255, 255, 0.56);
+      --glass-input: rgba(255, 255, 255, 0.42);
+      --glass-strong: rgba(255, 255, 255, 0.78);
+      --border: rgba(255, 255, 255, 0.72);
+      --highlight: rgba(255, 255, 255, 0.95);
+      --text: #101622;
+      --muted: rgba(16, 22, 34, 0.62);
+      --line: rgba(16, 22, 34, 0.14);
+      --chip: rgba(255, 255, 255, 0.62);
+      --bg-base: #e7edf8;
+      --bg-tint: rgba(235, 242, 252, 0.55);
+      --bg-photo: url("/bg-light.jpg");
     }
+    body[data-bg="green"]  { --bg-base: #071b12; --bg-tint: radial-gradient(circle at 20% 10%, rgba(28, 138, 86, 0.62), rgba(5, 24, 15, 0.86) 72%); }
+    body[data-bg="blue"]   { --bg-base: #071426; --bg-tint: radial-gradient(circle at 20% 10%, rgba(30, 108, 204, 0.62), rgba(6, 18, 38, 0.86) 72%); }
+    body[data-bg="purple"] { --bg-base: #150926; --bg-tint: radial-gradient(circle at 20% 10%, rgba(128, 56, 204, 0.62), rgba(20, 8, 38, 0.88) 72%); }
+    body[data-bg="orange"] { --bg-base: #211005; --bg-tint: radial-gradient(circle at 20% 10%, rgba(214, 102, 28, 0.60), rgba(33, 14, 4, 0.88) 72%); }
+    body[data-bg="red"]    { --bg-base: #21070d; --bg-tint: radial-gradient(circle at 20% 10%, rgba(198, 42, 72, 0.60), rgba(34, 6, 12, 0.88) 72%); }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100dvh;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       color: var(--text);
-      background-color: var(--bg);
-      background-image: linear-gradient(rgba(14, 17, 24, 0.62), rgba(14, 17, 24, 0.72)), url("/bg-dark.jpg");
+      background-color: var(--bg-base);
+      background-image: var(--bg-tint), var(--bg-photo);
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
-      padding: 16px 14px calc(118px + env(safe-area-inset-bottom));
+      padding: 16px 14px calc(116px + env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
     }
-    body.light-theme {
-      background-image: linear-gradient(rgba(238, 243, 252, 0.68), rgba(238, 243, 252, 0.78)), url("/bg-light.jpg");
-    }
-    .shell {
-      width: 100%;
-      max-width: 460px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .pill-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 8px;
-      border-radius: 999px;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-    }
-    .icon-btn, .circle-btn {
-      border: 1px solid var(--border);
-      background: var(--glass);
-      color: var(--text);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.14s ease, background 0.2s ease;
-    }
-    .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 999px;
-      font-size: 18px;
-    }
-    .pill-group .icon-btn {
-      border: none;
-      background: transparent;
-      backdrop-filter: none;
-      width: 38px;
-      height: 36px;
-    }
-    .pill-group .icon-btn.active {
-      background: var(--chip-bg);
-      border: 1px solid var(--border);
-    }
-    .icon-btn:active, .circle-btn:active, .chip:active, .dock-select:active {
-      transform: scale(0.96);
-    }
-    .glass-card {
-      border-radius: 28px;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      padding: 18px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
-    }
-    .src-wrap {
+    .wrap { width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 14px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+    .glass-surface {
       position: relative;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--divider);
+      isolation: isolate;
+      transform: translateZ(0);
+      background: var(--glass);
+      border: 1px solid var(--border);
+      box-shadow:
+        inset 0 1px 0 var(--highlight),
+        0 20px 48px rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+    }
+    .glass-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .btn-ic, .btn-round {
+      color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font: inherit; border-radius: 999px;
+    }
+    .btn-ic { width: 42px; height: 42px; font-size: 17px; }
+    .glass-pill .btn-ic {
+      border: none; background: transparent; backdrop-filter: none;
+      box-shadow: none; width: 38px; height: 34px;
+    }
+    .glass-pill .btn-ic.on { background: var(--chip); border: 1px solid var(--border); }
+
+    .palette {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 7px 12px; border-radius: 999px; align-self: center;
+    }
+    .swatch {
+      width: 22px; height: 22px; border-radius: 999px; cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, 0.55); padding: 0;
+    }
+    .swatch[data-bg="dark"]   { background: #141824; }
+    .swatch[data-bg="light"]  { background: #eef3fb; }
+    .swatch[data-bg="green"]  { background: #19945c; }
+    .swatch[data-bg="blue"]   { background: #1e73db; }
+    .swatch[data-bg="purple"] { background: #8538d6; }
+    .swatch[data-bg="orange"] { background: #de6a1d; }
+    .swatch[data-bg="red"]    { background: #cf2d4d; }
+    .swatch.active { transform: scale(1.18); box-shadow: 0 0 0 2px #fff; }
+
+    .card { border-radius: 30px; padding: 16px; }
+    .src-box {
+      position: relative;
+      padding: 12px 14px 14px;
+      border-radius: 22px;
+      background: var(--glass-input);
+      border: 1px solid var(--line);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
     textarea {
-      width: 100%;
-      min-height: 112px;
-      border: none;
-      outline: none;
-      resize: none;
-      background: transparent;
-      color: var(--text);
-      font: inherit;
-      font-size: 26px;
-      line-height: 1.25;
-      padding-right: 40px;
+      width: 100%; min-height: 104px; border: 0; outline: 0; resize: none;
+      background: transparent; color: var(--text); font: inherit; font-size: 26px;
+      line-height: 1.24; padding-right: 38px;
     }
     textarea::placeholder { color: var(--muted); }
-    .clear-x {
-      position: absolute;
-      top: 4px;
-      right: 0;
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      border: none;
-      background: var(--chip-bg);
-      color: var(--text);
-      cursor: pointer;
-      font-size: 15px;
+    .x-btn {
+      position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+      border-radius: 999px; border: 0; background: var(--chip); color: var(--text);
+      cursor: pointer; font-size: 14px;
     }
-    .dst-block {
-      padding-top: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .translation-text {
-      font-size: 28px;
-      font-weight: 600;
-      line-height: 1.22;
-      min-height: 44px;
-      word-break: break-word;
-    }
-    .translit {
-      font-size: 14px;
-      color: var(--muted);
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .dst-box { padding: 16px 4px 2px; display: flex; flex-direction: column; gap: 12px; }
+    .out-main { font-size: 28px; font-weight: 600; line-height: 1.22; min-height: 44px; word-break: break-word; }
+    .out-sub { font-size: 14px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
-      border: 1px solid var(--border);
-      background: var(--chip-bg);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
-      cursor: pointer;
+      border: 1px solid var(--border); background: var(--chip); color: var(--text);
+      border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     }
-    .card-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 6px;
+    .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+    .actions-g { display: flex; align-items: center; gap: 8px; }
+    .media { display: flex; justify-content: center; gap: 16px; }
+    .btn-round { width: 54px; height: 54px; font-size: 20px; }
+    .btn-ic svg, .btn-round svg {
+      width: 22px; height: 22px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
-    .action-left, .action-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .learn { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .learn.open { display: flex; }
+    .dock {
+      position: fixed; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
+      max-width: 450px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr;
+      gap: 10px; align-items: center; z-index: 50;
     }
-    .alt-pill {
-      border: 1px solid var(--border);
-      background: var(--chip-bg);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
-      cursor: pointer;
+    .sel, .swap {
+      height: 50px; border-radius: 999px;
+      background: var(--glass-strong); border: 1px solid var(--border); color: var(--text);
+      box-shadow: inset 0 1px 0 var(--highlight), 0 12px 30px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      font: inherit; font-size: 15px; font-weight: 500;
     }
-    .media-row {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      margin-top: 4px;
-    }
-    .circle-btn {
-      width: 54px;
-      height: 54px;
-      border-radius: 999px;
-      font-size: 20px;
-    }
-    .learn-panel {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--divider);
-    }
-    .learn-panel.open { display: flex; }
-    .lang-dock {
-      position: fixed;
-      left: 14px;
-      right: 14px;
-      bottom: calc(14px + env(safe-area-inset-bottom));
-      max-width: 460px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 10px;
-      align-items: center;
-      z-index: 40;
-    }
-    .dock-select {
-      width: 100%;
-      height: 50px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--glass-strong);
-      color: var(--text);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      padding: 0 16px;
-      font-size: 15px;
-      font-weight: 500;
-      text-align: center;
-      outline: none;
-    }
-    .swap-btn {
-      width: 50px;
-      height: 50px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--glass-strong);
-      color: var(--text);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      font-size: 19px;
-      cursor: pointer;
-    }
-    .status-note {
-      font-size: 13px;
-      color: var(--muted);
-      min-height: 18px;
-    }
+    .sel { width: 100%; padding: 0 14px; text-align: center; outline: 0; }
+    .swap { width: 50px; font-size: 19px; cursor: pointer; }
+    .hint { font-size: 13px; color: var(--muted); min-height: 18px; word-break: break-word; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="top-bar">
-      <button class="icon-btn" id="themeBtn" type="button" title="Тема">◐</button>
-      <div class="pill-group">
-        <button class="icon-btn active" id="modeTranslate" type="button" title="Перевод">文A</button>
-        <button class="icon-btn" id="modeAlt" type="button" title="Варианты">✦</button>
-        <button class="icon-btn" id="modeLearn" type="button" title="Практика">🎓</button>
+  <div class="wrap">
+    <div class="top">
+      <button class="btn-ic glass-surface" id="themeBtn" type="button" aria-label="Theme">◐</button>
+      <div class="glass-pill glass-surface">
+        <button class="btn-ic on" id="mTr" type="button" aria-label="Translate">文A</button>
+        <button class="btn-ic" id="mAlt" type="button" aria-label="Variants">✦</button>
+        <button class="btn-ic" id="mLearn" type="button" aria-label="Learn">🎓</button>
       </div>
-      <button class="icon-btn" id="copyAllBtn" type="button" title="Копировать">⧉</button>
+      <button class="btn-ic glass-surface" id="copyAll" type="button" aria-label="Copy all">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      </button>
     </div>
 
-    <div class="glass-card">
-      <div class="src-wrap">
-        <textarea id="srcText" placeholder="Введите текст..."></textarea>
-        <button class="clear-x" id="clearBtn" type="button" title="Очистить">✕</button>
+    <div class="palette glass-surface" id="palette">
+      <button class="swatch active" type="button" data-bg="dark" aria-label="Dark"></button>
+      <button class="swatch" type="button" data-bg="light" aria-label="Light"></button>
+      <button class="swatch" type="button" data-bg="green" aria-label="Green"></button>
+      <button class="swatch" type="button" data-bg="blue" aria-label="Blue"></button>
+      <button class="swatch" type="button" data-bg="purple" aria-label="Purple"></button>
+      <button class="swatch" type="button" data-bg="orange" aria-label="Orange"></button>
+      <button class="swatch" type="button" data-bg="red" aria-label="Red"></button>
+    </div>
+
+    <div class="card glass-surface">
+      <div class="src-box">
+        <textarea id="srcText" placeholder="..."></textarea>
+        <button class="x-btn" id="clearBtn" type="button" aria-label="Clear">✕</button>
       </div>
-
-      <div class="dst-block">
-        <div class="translation-text" id="outText"></div>
-        <div class="translit" id="altMeta"></div>
-        <div class="chips" id="altChips"></div>
-
-        <div class="card-actions">
-          <div class="action-left">
-            <button class="icon-btn" id="speakBtn" type="button" title="Озвучить">🔊</button>
-            <button class="alt-pill" id="toggleChipsBtn" type="button">Альтернативы</button>
+      <div class="dst-box">
+        <div class="out-main" id="outText"></div>
+        <div class="out-sub" id="outSub"></div>
+        <div class="chips" id="chips"></div>
+        <div class="actions">
+          <div class="actions-g">
+            <button class="btn-ic glass-surface" id="speakBtn" type="button" aria-label="Speak">
+              <svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+            </button>
+            <button class="chip" id="altToggle" type="button">✦</button>
           </div>
-          <div class="action-right">
-            <button class="icon-btn" id="pasteBtn" type="button" title="Вставить">📋</button>
-            <button class="icon-btn" id="copyOutBtn" type="button" title="Копировать перевод">📄</button>
+          <div class="actions-g">
+            <button class="btn-ic glass-surface" id="pasteBtn" type="button" aria-label="Paste">
+              <svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 5V3h6v2"/></svg>
+            </button>
+            <button class="btn-ic glass-surface" id="copyOut" type="button" aria-label="Copy">
+              <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            </button>
           </div>
         </div>
-
-        <div class="learn-panel" id="learnPanel">
-          <div class="status-note" id="learnPrompt">Нажмите «Новое задание», чтобы потренировать фразу.</div>
+        <div class="learn" id="learnBox">
+          <div class="hint" id="learnPrompt"></div>
           <div class="chips">
-            <button class="chip" id="newTaskBtn" type="button">Новое задание</button>
-            <button class="chip" id="recBtn" type="button">🎙 Записать голос</button>
+            <button class="chip" id="newTask" type="button">▶</button>
+            <button class="chip" id="recBtn" type="button">🎙</button>
           </div>
-          <div class="status-note" id="learnResult"></div>
+          <div class="hint" id="learnOut"></div>
         </div>
       </div>
     </div>
 
-    <div class="media-row">
-      <label class="circle-btn" title="Галерея">
-        🖼
-        <input type="file" id="galleryInput" accept="image/*" hidden>
+    <div class="media">
+      <label class="btn-round glass-surface" aria-label="Gallery">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5-6 6"/></svg>
+        <input type="file" id="fGal" accept="image/*" hidden>
       </label>
-      <label class="circle-btn" title="Камера">
-        📷
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+      <label class="btn-round glass-surface" aria-label="Camera">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
       </label>
-      <button class="circle-btn" id="micBtn" type="button" title="Голос">🎤</button>
-      <label class="circle-btn" title="Файл">
-        📁
-        <input type="file" id="fileInput" accept="image/*,.txt" hidden>
+      <button class="btn-round glass-surface" id="micBtn" type="button" aria-label="Mic">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg>
+      </button>
+      <label class="btn-round glass-surface" aria-label="File">
+        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <input type="file" id="fAny" accept="image/*,.txt" hidden>
       </label>
     </div>
 
-    <div class="status-note" id="statusNote"></div>
+    <div class="hint" id="status"></div>
   </div>
 
-  <div class="lang-dock" id="langDock">
-    <select class="dock-select" id="srcLang"></select>
-    <button class="swap-btn" id="swapBtn" type="button" title="Поменять языки">⇄</button>
-    <select class="dock-select" id="dstLang"></select>
+  <div class="dock" id="dock">
+    <select class="sel" id="srcLang"></select>
+    <button class="swap" id="swapBtn" type="button" aria-label="Swap">⇄</button>
+    <select class="sel" id="dstLang"></select>
   </div>
 
   <script>
@@ -477,267 +432,246 @@ HTML_TEMPLATE = """<!doctype html>
     const dstSel = document.getElementById("dstLang");
     const srcText = document.getElementById("srcText");
     const outText = document.getElementById("outText");
-    const altMeta = document.getElementById("altMeta");
-    const altChips = document.getElementById("altChips");
-    const statusNote = document.getElementById("statusNote");
-    const learnPanel = document.getElementById("learnPanel");
+    const outSub = document.getElementById("outSub");
+    const chips = document.getElementById("chips");
+    const statusEl = document.getElementById("status");
+    const learnBox = document.getElementById("learnBox");
 
+    srcSel.add(new Option("Auto", "auto"));
     LANGS.forEach(([code, label]) => {
       srcSel.add(new Option(label, code));
-      if (code !== "auto") dstSel.add(new Option(label, code));
+      dstSel.add(new Option(label, code));
     });
-    srcSel.value = "ru";
+    srcSel.value = "auto";
     dstSel.value = "en";
 
-    let lastAlternatives = [];
-    let showChips = true;
-    let translateTimer = null;
+    let lastAlts = [];
+    let showAlts = true;
+    let timer = null;
+    let lastSentKey = "";
+    const CACHE_KEY = "tg_cache_v1";
 
-    function setStatus(msg) {
-      statusNote.textContent = msg || "";
+    function getCache() {
+      try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function setCache(key, val) {
+      try {
+        const c = getCache();
+        c[key] = val;
+        const keys = Object.keys(c);
+        if (keys.length > 80) delete c[keys[0]];
+        localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+      } catch (e) {}
     }
 
-    function applyTheme(isLight) {
-      document.body.classList.toggle("light-theme", Boolean(isLight));
-      try { localStorage.setItem("tg_theme", isLight ? "light" : "dark"); } catch (e) {}
+    function applyBg(mode) {
+      const val = mode || "dark";
+      document.body.classList.toggle("light-theme", val === "light");
+      if (val === "dark" || val === "light") document.body.removeAttribute("data-bg");
+      else document.body.setAttribute("data-bg", val);
+      document.querySelectorAll("#palette .swatch").forEach((el) => {
+        el.classList.toggle("active", el.dataset.bg === val);
+      });
+      try { localStorage.setItem("tg_bg", val); } catch (e) {}
     }
 
-    let savedTheme = false;
-    try { savedTheme = localStorage.getItem("tg_theme") === "light"; } catch (e) {}
-    applyTheme(savedTheme);
+    let savedBg = "dark";
+    try { savedBg = localStorage.getItem("tg_bg") || "dark"; } catch (e) {}
+    applyBg(savedBg);
 
+    document.querySelectorAll("#palette .swatch").forEach((btn) => {
+      btn.onclick = () => applyBg(btn.dataset.bg);
+    });
     document.getElementById("themeBtn").onclick = () => {
-      applyTheme(!document.body.classList.contains("light-theme"));
+      applyBg(document.body.classList.contains("light-theme") ? "dark" : "light");
     };
 
-    function renderAlternatives(items) {
-      lastAlternatives = Array.isArray(items) ? items.slice(0, 4) : [];
-      altChips.innerHTML = "";
-      if (!showChips || !lastAlternatives.length) return;
-      lastAlternatives.forEach((alt) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chip";
-        btn.textContent = alt;
-        btn.onclick = () => { outText.textContent = alt; };
-        altChips.appendChild(btn);
+    function drawAlts(list) {
+      lastAlts = Array.isArray(list) ? list.slice(0, 4) : [];
+      chips.innerHTML = "";
+      if (!showAlts) return;
+      lastAlts.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = item;
+        b.onclick = () => { outText.textContent = item; };
+        chips.appendChild(b);
       });
     }
 
-    async function runTranslate() {
+    async function translateNow(force = false) {
       const text = srcText.value.trim();
       if (!text) {
         outText.textContent = "";
-        altMeta.textContent = "";
-        renderAlternatives([]);
-        setStatus("");
+        outSub.textContent = "";
+        drawAlts([]);
+        statusEl.textContent = "";
+        lastSentKey = "";
         return;
       }
-      setStatus("Перевожу...");
+      const key = `${srcSel.value}|${dstSel.value}|${text}`;
+      if (!force && key === lastSentKey) return;
+      lastSentKey = key;
+
+      const cached = getCache()[key];
+      if (!force && cached) {
+        outText.textContent = cached.translation || "";
+        outSub.textContent = cached.transliteration || "";
+        drawAlts(cached.alternatives || []);
+        statusEl.textContent = "";
+        return;
+      }
+
+      statusEl.textContent = "...";
       try {
-        const res = await fetch("/api/translate", {
+        const r = await fetch("/api/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text,
-            src: srcSel.value,
-            dst: dstSel.value,
-            glossary: []
-          })
+          body: JSON.stringify({ text, src: srcSel.value, dst: dstSel.value, glossary: [] })
         });
-        const data = await res.json();
-        if (!res.ok) {
-          setStatus(data.error || "Ошибка перевода");
-          return;
-        }
-        outText.textContent = data.translation || "";
-        altMeta.textContent = data.transliteration || "";
-        renderAlternatives(data.alternatives || []);
-        setStatus("");
-      } catch (err) {
-        setStatus("Ошибка сети");
+        const j = await r.json();
+        if (!r.ok) { statusEl.textContent = j.error || "Error"; return; }
+        outText.textContent = j.translation || "";
+        outSub.textContent = j.transliteration || "";
+        drawAlts(j.alternatives || []);
+        setCache(key, j);
+        statusEl.textContent = "";
+      } catch (e) {
+        statusEl.textContent = "Network";
       }
     }
 
     srcText.addEventListener("input", () => {
-      clearTimeout(translateTimer);
-      translateTimer = setTimeout(runTranslate, 450);
+      clearTimeout(timer);
+      timer = setTimeout(() => translateNow(false), 650);
     });
+    srcSel.onchange = () => translateNow(true);
+    dstSel.onchange = () => translateNow(true);
 
     document.getElementById("clearBtn").onclick = () => {
       srcText.value = "";
       outText.textContent = "";
-      altMeta.textContent = "";
-      renderAlternatives([]);
-      setStatus("");
+      outSub.textContent = "";
+      drawAlts([]);
+      statusEl.textContent = "";
+      lastSentKey = "";
     };
 
     document.getElementById("swapBtn").onclick = () => {
-      const prevSrc = srcSel.value;
-      const prevDst = dstSel.value;
-      srcSel.value = prevDst;
-      dstSel.value = prevSrc === "auto" ? "ru" : prevSrc;
+      const a = srcSel.value;
+      const b = dstSel.value;
+      srcSel.value = b === "auto" ? "en" : b;
+      dstSel.value = a === "auto" ? "ru" : a;
       if (outText.textContent.trim()) {
         srcText.value = outText.textContent.trim();
-        runTranslate();
+        translateNow(true);
       }
     };
 
-    dstSel.onchange = runTranslate;
-    srcSel.onchange = runTranslate;
+    document.getElementById("altToggle").onclick = () => { showAlts = !showAlts; drawAlts(lastAlts); };
+    document.getElementById("mTr").onclick = () => { learnBox.classList.remove("open"); showAlts = true; drawAlts(lastAlts); };
+    document.getElementById("mAlt").onclick = () => { learnBox.classList.remove("open"); showAlts = true; drawAlts(lastAlts); translateNow(true); };
+    document.getElementById("mLearn").onclick = () => { learnBox.classList.toggle("open"); };
 
-    document.getElementById("toggleChipsBtn").onclick = () => {
-      showChips = !showChips;
-      renderAlternatives(lastAlternatives);
-    };
-
-    document.getElementById("modeTranslate").onclick = () => {
-      learnPanel.classList.remove("open");
-      showChips = true;
-      renderAlternatives(lastAlternatives);
-    };
-    document.getElementById("modeAlt").onclick = () => {
-      learnPanel.classList.remove("open");
-      showChips = true;
-      renderAlternatives(lastAlternatives);
-      if (srcText.value.trim()) runTranslate();
-    };
-    document.getElementById("modeLearn").onclick = () => {
-      learnPanel.classList.toggle("open");
-    };
-
-    async function copyText(val) {
-      if (!val) return;
-      try {
-        await navigator.clipboard.writeText(val);
-        setStatus("Скопировано");
-      } catch (e) {
-        setStatus("Не удалось скопировать");
-      }
+    async function copyVal(v) {
+      if (!v) return;
+      try { await navigator.clipboard.writeText(v); statusEl.textContent = "✓"; } catch (e) {}
     }
-
-    document.getElementById("copyOutBtn").onclick = () => copyText(outText.textContent.trim());
-    document.getElementById("copyAllBtn").onclick = () => copyText(`${srcText.value.trim()}\n${outText.textContent.trim()}`.trim());
-
+    document.getElementById("copyOut").onclick = () => copyVal(outText.textContent.trim());
+    document.getElementById("copyAll").onclick = () => copyVal(`${srcText.value.trim()}\n${outText.textContent.trim()}`.trim());
     document.getElementById("pasteBtn").onclick = async () => {
-      try {
-        srcText.value = await navigator.clipboard.readText();
-        runTranslate();
-      } catch (e) {
-        setStatus("Вставьте текст вручную");
-      }
+      try { srcText.value = await navigator.clipboard.readText(); translateNow(true); } catch (e) {}
     };
-
     document.getElementById("speakBtn").onclick = () => {
-      const text = outText.textContent.trim();
-      if (!text || !window.speechSynthesis) return;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = dstSel.value;
-      window.speechSynthesis.speak(utter);
+      const t = outText.textContent.trim();
+      if (!t || !window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = dstSel.value;
+      window.speechSynthesis.speak(u);
     };
 
-    async function handleImageFile(file) {
-      if (!file) return;
-      setStatus("Распознаю изображение...");
+    async function sendImage(file) {
+      statusEl.textContent = "...";
       const reader = new FileReader();
       reader.onload = async () => {
         const b64 = String(reader.result).split(",")[1] || "";
-        const res = await fetch("/api/vision", {
+        const r = await fetch("/api/vision", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            image_base64: b64,
-            mime_type: file.type || "image/jpeg",
-            dst: dstSel.value
-          })
+          body: JSON.stringify({ image_base64: b64, mime_type: file.type || "image/jpeg", dst: dstSel.value })
         });
-        const data = await res.json();
-        if (data.detected_text) srcText.value = data.detected_text;
-        if (data.translation) outText.textContent = data.translation;
-        setStatus(data.error || "");
+        const j = await r.json();
+        if (j.detected_text) srcText.value = j.detected_text;
+        if (j.translation) outText.textContent = j.translation;
+        statusEl.textContent = j.error || "";
       };
       reader.readAsDataURL(file);
     }
 
-    ["galleryInput", "cameraInput", "fileInput"].forEach((id) => {
-      const input = document.getElementById(id);
-      input.onchange = async () => {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        if (file.type && file.type.startsWith("image/")) {
-          handleImageFile(file);
-        } else {
-          srcText.value = await file.text();
-          runTranslate();
-        }
+    ["fGal", "fCam", "fAny"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.onchange = async () => {
+        const f = el.files && el.files[0];
+        if (!f) return;
+        if (f.type && f.type.startsWith("image/")) sendImage(f);
+        else { srcText.value = await f.text(); translateNow(true); }
       };
     });
 
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     document.getElementById("micBtn").onclick = () => {
-      if (!SpeechRec) {
-        setStatus("Голосовой ввод не поддерживается в этом браузере");
-        return;
-      }
-      const rec = new SpeechRec();
+      if (!SR) return;
+      const rec = new SR();
       rec.lang = srcSel.value === "auto" ? "ru-RU" : srcSel.value;
-      rec.onresult = (ev) => {
-        srcText.value = ev.results[0][0].transcript;
-        runTranslate();
-      };
+      rec.onresult = (e) => { srcText.value = e.results[0][0].transcript; translateNow(true); };
       rec.start();
     };
 
     let targetPhrase = "Hello";
-    document.getElementById("newTaskBtn").onclick = async () => {
-      setStatus("Готовлю задание...");
-      const res = await fetch("/api/learn/task", {
+    document.getElementById("newTask").onclick = async () => {
+      const r = await fetch("/api/learn/task", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ src: srcSel.value, dst: dstSel.value, level: "beginner" })
       });
-      const data = await res.json();
-      targetPhrase = data.target_phrase || "Hello";
-      document.getElementById("learnPrompt").textContent = `${data.prompt || "Скажите:"} ${targetPhrase}`;
-      setStatus("");
+      const j = await r.json();
+      targetPhrase = j.target_phrase || "Hello";
+      document.getElementById("learnPrompt").textContent = `${j.prompt || ""} ${targetPhrase}`.trim();
     };
 
-    let mediaRecorder = null;
-    let audioChunks = [];
+    let recorder = null;
+    let chunks = [];
     document.getElementById("recBtn").onclick = async () => {
-      if (!mediaRecorder || mediaRecorder.state === "inactive") {
+      if (!recorder || recorder.state === "inactive") {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioChunks = [];
-        mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
-        mediaRecorder.onstop = async () => {
-          const blob = new Blob(audioChunks, { type: "audio/webm" });
+        chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (e) => chunks.push(e.data);
+        recorder.onstop = async () => {
+          const blob = new Blob(chunks, { type: "audio/webm" });
           const reader = new FileReader();
           reader.onload = async () => {
             const b64 = String(reader.result).split(",")[1] || "";
-            const res = await fetch("/api/learn/check", {
+            const r = await fetch("/api/learn/check", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                audio_base64: b64,
-                mime_type: "audio/webm",
-                target_phrase: targetPhrase,
-                ui_lang: "{{ ui }}"
-              })
+              body: JSON.stringify({ audio_base64: b64, mime_type: "audio/webm", target_phrase: targetPhrase, ui_lang: "{{ ui }}" })
             });
-            const data = await res.json();
-            document.getElementById("learnResult").textContent = data.feedback || data.error || "";
+            const j = await r.json();
+            document.getElementById("learnOut").textContent = j.feedback || j.error || "";
           };
           reader.readAsDataURL(blob);
         };
-        mediaRecorder.start();
-        setStatus("Идёт запись... нажмите ещё раз для проверки");
+        recorder.start();
+        statusEl.textContent = "●";
       } else {
-        mediaRecorder.stop();
+        recorder.stop();
+        statusEl.textContent = "";
       }
     };
 
-    const dock = document.getElementById("langDock");
+    const dock = document.getElementById("dock");
     function syncDock() {
       if (!dock || !window.visualViewport) return;
       const vv = window.visualViewport;
@@ -763,16 +697,27 @@ def index():
 
 @app.post("/api/translate")
 def api_translate():
-    client = get_client()
-    if not client:
-        return jsonify({"error": "GEMINI_API_KEY is not configured."}), 500
     d = request.get_json(silent=True) or {}
     text = str(d.get("text", "")).strip()
+    src = str(d.get("src", "auto")).strip()
+    dst = str(d.get("dst", "en")).strip()
     if not text:
         return jsonify({"error": "Empty text."}), 400
+
+    # 1) Основной движок — MyMemory (без квоты Gemini)
+    try:
+        res = translate_with_mymemory(text, src, dst)
+        return jsonify(res)
+    except Exception:
+        pass
+
+    # 2) Резервный движок — Gemini (если MyMemory недоступен)
+    client = get_client()
+    if not client:
+        return jsonify({"error": "Translation service unavailable."}), 502
     prompt = (
         f"{format_glossary_prompt(d.get('glossary', []))}"
-        f"Translate from {d.get('src', 'auto')} to {d.get('dst', 'en')}. "
+        f"Translate from {src} to {dst}. "
         f"Return JSON with keys: translation, transliteration, alternatives (array of up to 4 short variants).\n{text}"
     )
     try:
@@ -782,6 +727,7 @@ def api_translate():
             "translation": p.get("translation") or (r.text or "").strip(),
             "transliteration": p.get("transliteration", ""),
             "alternatives": p.get("alternatives", []),
+            "engine": "gemini",
         })
     except Exception as e:
         return jsonify({"error": f"Translation failed: {e}"}), 502
@@ -880,10 +826,6 @@ def bg_light_jpg():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
-    
-    
-    
-      
       
       
      
