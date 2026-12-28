@@ -9,7 +9,7 @@ from google import genai
 from google.genai import types
 
 app = Flask(__name__)
-MODEL_NAME = "gemini-3.5-flash"
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 LANGUAGES_77 = [
     ("en", "English"),
@@ -142,20 +142,25 @@ def translate_with_mymemory(text: str, src: str, dst: str) -> dict:
     src_code = (src or "auto").strip().lower()
     dst_code = (dst or "en").strip().lower()
     if src_code == "auto":
-        # Простое автоопределение кириллицы/латиницы, т.к. MyMemory требует конкретную пару
         src_code = "ru" if re.search(r"[А-Яа-яЁё]", text) else "en"
     if src_code == dst_code:
         return {"translation": text, "transliteration": "", "alternatives": [], "engine": "mymemory"}
 
-    params = urllib.parse.urlencode({"q": text, "langpair": f"{src_code}|{dst_code}"})
+    query = {"q": text, "langpair": f"{src_code}|{dst_code}"}
+    mm_email = (os.getenv("MYMEMORY_EMAIL") or "").strip()
+    if mm_email:
+        query["de"] = mm_email
+
+    params = urllib.parse.urlencode(query)
     url = f"https://api.mymemory.translated.net/get?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.2"})
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read().decode("utf-8"))
 
+    resp_status = data.get("responseStatus")
     main_tr = (data.get("responseData") or {}).get("translatedText") or ""
-    if not main_tr:
-        raise RuntimeError("Empty MyMemory response")
+    if not main_tr or str(resp_status) == "429":
+        raise RuntimeError("MyMemory unavailable or rate limited")
 
     alts = []
     seen = {main_tr.strip().lower()}
@@ -183,38 +188,69 @@ HTML_TEMPLATE = """<!doctype html>
   <link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg">
   <style>
     :root {
-      --glass: rgba(255, 255, 255, 0.11);
-      --glass-input: rgba(255, 255, 255, 0.08);
-      --glass-strong: rgba(28, 32, 44, 0.62);
-      --border: rgba(255, 255, 255, 0.24);
-      --highlight: rgba(255, 255, 255, 0.42);
-      --text: #f6f8fc;
-      --muted: rgba(246, 248, 252, 0.62);
-      --line: rgba(255, 255, 255, 0.18);
-      --chip: rgba(255, 255, 255, 0.14);
-      --bg-base: #0b0e16;
-      --bg-tint: rgba(12, 16, 28, 0.48);
-      --bg-photo: url("/bg-dark.jpg");
+      --glass: rgba(255, 255, 255, 0.12);
+      --glass-input: rgba(255, 255, 255, 0.09);
+      --glass-strong: rgba(20, 24, 36, 0.66);
+      --border: rgba(255, 255, 255, 0.28);
+      --highlight: rgba(255, 255, 255, 0.56);
+      --glint: rgba(255, 255, 255, 0.18);
+      --text: #f7f9fd;
+      --muted: rgba(247, 249, 253, 0.66);
+      --line: rgba(255, 255, 255, 0.2);
+      --chip: rgba(255, 255, 255, 0.16);
+      --bg-base: #040507;
+      --bg-tint: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.07), rgba(4, 5, 7, 0.94) 68%);
+      --pattern-opacity: 0.14;
+      --photo-opacity: 0.18;
     }
     body.light-theme {
-      --glass: rgba(255, 255, 255, 0.56);
-      --glass-input: rgba(255, 255, 255, 0.42);
-      --glass-strong: rgba(255, 255, 255, 0.78);
-      --border: rgba(255, 255, 255, 0.72);
-      --highlight: rgba(255, 255, 255, 0.95);
-      --text: #101622;
-      --muted: rgba(16, 22, 34, 0.62);
-      --line: rgba(16, 22, 34, 0.14);
-      --chip: rgba(255, 255, 255, 0.62);
-      --bg-base: #e7edf8;
-      --bg-tint: rgba(235, 242, 252, 0.55);
-      --bg-photo: url("/bg-light.jpg");
+      --glass: rgba(255, 255, 255, 0.62);
+      --glass-input: rgba(255, 255, 255, 0.46);
+      --glass-strong: rgba(255, 255, 255, 0.82);
+      --border: rgba(255, 255, 255, 0.82);
+      --highlight: rgba(255, 255, 255, 0.98);
+      --glint: rgba(255, 255, 255, 0.42);
+      --text: #0f1624;
+      --muted: rgba(15, 22, 36, 0.64);
+      --line: rgba(15, 22, 36, 0.15);
+      --chip: rgba(255, 255, 255, 0.68);
+      --bg-base: #e6edf8;
+      --bg-tint: radial-gradient(circle at 25% 10%, rgba(255, 255, 255, 0.72), rgba(212, 225, 244, 0.82) 75%);
+      --pattern-opacity: 0.08;
+      --photo-opacity: 0.35;
     }
-    body[data-bg="green"]  { --bg-base: #071b12; --bg-tint: radial-gradient(circle at 20% 10%, rgba(28, 138, 86, 0.62), rgba(5, 24, 15, 0.86) 72%); }
-    body[data-bg="blue"]   { --bg-base: #071426; --bg-tint: radial-gradient(circle at 20% 10%, rgba(30, 108, 204, 0.62), rgba(6, 18, 38, 0.86) 72%); }
-    body[data-bg="purple"] { --bg-base: #150926; --bg-tint: radial-gradient(circle at 20% 10%, rgba(128, 56, 204, 0.62), rgba(20, 8, 38, 0.88) 72%); }
-    body[data-bg="orange"] { --bg-base: #211005; --bg-tint: radial-gradient(circle at 20% 10%, rgba(214, 102, 28, 0.60), rgba(33, 14, 4, 0.88) 72%); }
-    body[data-bg="red"]    { --bg-base: #21070d; --bg-tint: radial-gradient(circle at 20% 10%, rgba(198, 42, 72, 0.60), rgba(34, 6, 12, 0.88) 72%); }
+    body[data-bg="green"] {
+      --bg-base: #051810;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(34, 166, 104, 0.66), rgba(4, 20, 13, 0.92) 72%);
+    }
+    body[data-bg="blue"] {
+      --bg-base: #051224;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(36, 124, 228, 0.66), rgba(4, 14, 30, 0.92) 72%);
+    }
+    body[data-bg="purple"] {
+      --bg-base: #130824;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(145, 68, 224, 0.64), rgba(16, 6, 30, 0.93) 72%);
+    }
+    body[data-bg="deep-purple"] {
+      --bg-base: #070212;
+      --bg-tint: radial-gradient(circle at 50% 6%, rgba(56, 14, 108, 0.72), rgba(5, 2, 14, 0.97) 72%);
+    }
+    body[data-bg="orange"] {
+      --bg-base: #1f0e04;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(228, 112, 30, 0.64), rgba(24, 10, 3, 0.93) 72%);
+    }
+    body[data-bg="red"] {
+      --bg-base: #1f060c;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(214, 46, 78, 0.64), rgba(26, 4, 10, 0.93) 72%);
+    }
+    body[data-bg="yellow"] {
+      --bg-base: #1f1903;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(235, 192, 28, 0.62), rgba(26, 20, 3, 0.93) 72%);
+    }
+    body[data-bg="pink"] {
+      --bg-base: #220718;
+      --bg-tint: radial-gradient(circle at 25% 8%, rgba(236, 76, 158, 0.62), rgba(28, 5, 19, 0.93) 72%);
+    }
 
     * { box-sizing: border-box; }
     body {
@@ -223,29 +259,71 @@ HTML_TEMPLATE = """<!doctype html>
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       color: var(--text);
       background-color: var(--bg-base);
-      background-image: var(--bg-tint), var(--bg-photo);
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
-      padding: 16px 14px calc(116px + env(safe-area-inset-bottom));
+      padding: 14px 14px calc(120px + env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
+      position: relative;
+      overflow-x: hidden;
     }
-    .wrap { width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 14px; }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: var(--bg-photo, url("/bg-dark.jpg"));
+      background-size: cover;
+      background-position: center;
+      opacity: var(--photo-opacity);
+      pointer-events: none;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        var(--bg-tint),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.1'%3E%3Ccircle cx='28' cy='28' r='11'/%3E%3Cpath d='M28 13v4M28 39v4M13 28h4M39 28h4'/%3E%3Cpath d='M92 24c8-9 22-8 26 3 3 9-7 19-26 29-19-10-29-20-26-29 4-11 18-12 26-3z'/%3E%3Cpath d='M26 96l12-18 12 18-12 18z'/%3E%3Cpath d='M94 86l4 10 10 4-10 4-4 10-4-10-10-4 10-4z'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: cover, 140px 140px;
+      background-repeat: no-repeat, repeat;
+      pointer-events: none;
+    }
+    body.light-theme::after {
+      background-image:
+        var(--bg-tint),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%230f1624' stroke-opacity='0.14' stroke-width='1.1'%3E%3Ccircle cx='28' cy='28' r='11'/%3E%3Cpath d='M92 24c8-9 22-8 26 3 3 9-7 19-26 29-19-10-29-20-26-29 4-11 18-12 26-3z'/%3E%3Cpath d='M26 96l12-18 12 18-12 18z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .wrap { width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 12px; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
     .glass-surface {
       position: relative;
       isolation: isolate;
       transform: translateZ(0);
-      background: var(--glass);
+      background:
+        linear-gradient(155deg, var(--glint) 0%, transparent 42%),
+        var(--glass);
       border: 1px solid var(--border);
       box-shadow:
-        inset 0 1px 0 var(--highlight),
-        0 20px 48px rgba(0, 0, 0, 0.34);
-      backdrop-filter: blur(28px) saturate(165%);
-      -webkit-backdrop-filter: blur(28px) saturate(165%);
+        inset 0 1.5px 0 var(--highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+        0 20px 46px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(30px) saturate(175%);
+      -webkit-backdrop-filter: blur(30px) saturate(175%);
+      overflow: hidden;
     }
+    .glass-surface::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.08) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .glass-surface > * { position: relative; z-index: 1; }
+
     .glass-pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
       border-radius: 999px;
@@ -260,35 +338,48 @@ HTML_TEMPLATE = """<!doctype html>
       border: none; background: transparent; backdrop-filter: none;
       box-shadow: none; width: 38px; height: 34px;
     }
+    .glass-pill .btn-ic::before { display: none; }
     .glass-pill .btn-ic.on { background: var(--chip); border: 1px solid var(--border); }
 
     .palette {
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 7px 12px; border-radius: 999px; align-self: center;
+      display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+      padding: 8px 12px; border-radius: 999px;
+      overflow-x: auto; scrollbar-width: none;
     }
+    .palette::-webkit-scrollbar { display: none; }
     .swatch {
-      width: 22px; height: 22px; border-radius: 999px; cursor: pointer;
-      border: 2px solid rgba(255, 255, 255, 0.55); padding: 0;
+      flex: 0 0 auto;
+      width: 24px; height: 24px; border-radius: 999px; cursor: pointer;
+      border: 2px solid rgba(255, 255, 255, 0.65); padding: 0;
+      transition: transform 0.16s ease;
     }
-    .swatch[data-bg="dark"]   { background: #141824; }
-    .swatch[data-bg="light"]  { background: #eef3fb; }
-    .swatch[data-bg="green"]  { background: #19945c; }
-    .swatch[data-bg="blue"]   { background: #1e73db; }
-    .swatch[data-bg="purple"] { background: #8538d6; }
-    .swatch[data-bg="orange"] { background: #de6a1d; }
-    .swatch[data-bg="red"]    { background: #cf2d4d; }
-    .swatch.active { transform: scale(1.18); box-shadow: 0 0 0 2px #fff; }
+    .swatch[data-bg="dark"]        { background: #040507; }
+    .swatch[data-bg="light"]       { background: #eef3fb; }
+    .swatch[data-bg="green"]       { background: #19945c; }
+    .swatch[data-bg="blue"]        { background: #1e73db; }
+    .swatch[data-bg="purple"]      { background: #8c3be0; }
+    .swatch[data-bg="deep-purple"] { background: #26094d; }
+    .swatch[data-bg="orange"]      { background: #de6a1d; }
+    .swatch[data-bg="red"]         { background: #cf2d4d; }
+    .swatch[data-bg="yellow"]      { background: #ebc21c; }
+    .swatch[data-bg="pink"]        { background: #ec4c9e; }
+    .swatch.active { transform: scale(1.16); box-shadow: 0 0 0 2px #fff; }
 
     .card { border-radius: 30px; padding: 16px; }
     .src-box {
       position: relative;
       padding: 12px 14px 14px;
       border-radius: 22px;
-      background: var(--glass-input);
-      border: 1px solid var(--line);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.09) 100%),
+        var(--glass-input);
+      border: 1px solid var(--border);
+      box-shadow:
+        inset 0 1.5px 0 var(--highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+        0 8px 24px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
     }
     textarea {
       width: 100%; min-height: 104px; border: 0; outline: 0; resize: none;
@@ -306,9 +397,12 @@ HTML_TEMPLATE = """<!doctype html>
     .out-sub { font-size: 14px; color: var(--muted); }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
-      border: 1px solid var(--border); background: var(--chip); color: var(--text);
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)), var(--chip);
+      color: var(--text);
       border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer;
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     }
     .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
     .actions-g { display: flex; align-items: center; gap: 8px; }
@@ -328,10 +422,13 @@ HTML_TEMPLATE = """<!doctype html>
     }
     .sel, .swap {
       height: 50px; border-radius: 999px;
-      background: var(--glass-strong); border: 1px solid var(--border); color: var(--text);
-      box-shadow: inset 0 1px 0 var(--highlight), 0 12px 30px rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.1) 100%),
+        var(--glass-strong);
+      border: 1px solid var(--border); color: var(--text);
+      box-shadow: inset 0 1.5px 0 var(--highlight), 0 14px 34px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
       font: inherit; font-size: 15px; font-weight: 500;
     }
     .sel { width: 100%; padding: 0 14px; text-align: center; outline: 0; }
@@ -353,14 +450,17 @@ HTML_TEMPLATE = """<!doctype html>
       </button>
     </div>
 
-    <div class="palette glass-surface" id="palette">
-      <button class="swatch active" type="button" data-bg="dark" aria-label="Dark"></button>
+    <div class="palette glass-surface" id="palette" aria-label="Background palette">
+      <button class="swatch active" type="button" data-bg="dark" aria-label="Black pattern"></button>
       <button class="swatch" type="button" data-bg="light" aria-label="Light"></button>
       <button class="swatch" type="button" data-bg="green" aria-label="Green"></button>
       <button class="swatch" type="button" data-bg="blue" aria-label="Blue"></button>
       <button class="swatch" type="button" data-bg="purple" aria-label="Purple"></button>
+      <button class="swatch" type="button" data-bg="deep-purple" aria-label="Deep purple"></button>
       <button class="swatch" type="button" data-bg="orange" aria-label="Orange"></button>
       <button class="swatch" type="button" data-bg="red" aria-label="Red"></button>
+      <button class="swatch" type="button" data-bg="yellow" aria-label="Yellow"></button>
+      <button class="swatch" type="button" data-bg="pink" aria-label="Pink"></button>
     </div>
 
     <div class="card glass-surface">
@@ -449,7 +549,7 @@ HTML_TEMPLATE = """<!doctype html>
     let showAlts = true;
     let timer = null;
     let lastSentKey = "";
-    const CACHE_KEY = "tg_cache_v1";
+    const CACHE_KEY = "tg_cache_v2";
 
     function getCache() {
       try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) { return {}; }
@@ -459,7 +559,7 @@ HTML_TEMPLATE = """<!doctype html>
         const c = getCache();
         c[key] = val;
         const keys = Object.keys(c);
-        if (keys.length > 80) delete c[keys[0]];
+        if (keys.length > 100) delete c[keys[0]];
         localStorage.setItem(CACHE_KEY, JSON.stringify(c));
       } catch (e) {}
     }
@@ -544,7 +644,7 @@ HTML_TEMPLATE = """<!doctype html>
 
     srcText.addEventListener("input", () => {
       clearTimeout(timer);
-      timer = setTimeout(() => translateNow(false), 650);
+      timer = setTimeout(() => translateNow(false), 750);
     });
     srcSel.onchange = () => translateNow(true);
     dstSel.onchange = () => translateNow(true);
@@ -704,14 +804,12 @@ def api_translate():
     if not text:
         return jsonify({"error": "Empty text."}), 400
 
-    # 1) Основной движок — MyMemory (без квоты Gemini)
     try:
         res = translate_with_mymemory(text, src, dst)
         return jsonify(res)
     except Exception:
         pass
 
-    # 2) Резервный движок — Gemini (если MyMemory недоступен)
     client = get_client()
     if not client:
         return jsonify({"error": "Translation service unavailable."}), 502
@@ -826,8 +924,6 @@ def bg_light_jpg():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
-      
-      
      
        
        
