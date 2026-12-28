@@ -208,11 +208,7 @@ def api_learn_check():
     if not cl: return jsonify({"error":"GEMINI_API_KEY missing"}),500
     d=request.get_json(silent=True) or {}
     if not d.get("audio_base64"): return jsonify({"error":"No audio"}),400
-    try:
-        part=types.Part.from_bytes(data=base64.b64decode(d["audio_base64"]),mime_type=d.get("mime_type","audio/webm"))
-        r=cl.models.generate_content(model=MODEL_NAME,contents=[part,f"Check pronunciation of '{d.get('target_phrase','')}'. JSON: score, passed, feedback."])
-        p=extract_json(r.text or "")
-        return jsonify({"score":int(p.get("score",0) or 0),"passed":bool(p.get("passed",False)),"feedback":p.get("feedback","")})
+    try:":bool(p.get("passed",False)),"feedback":p.get("feedback","")})
     except Exception as e: return jsonify({"error":str(e)}),502
 
 @app.get("/<path:name>")
@@ -222,6 +218,10 @@ def static_jpg(name):
 
 if __name__=="__main__": app.run(host="0.0.0.0",port=int(os.getenv("PORT",5000)))
 
+        part=types.Part.from_bytes(data=base64.b64decode(d["audio_base64"]),mime_type=d.get("mime_type","audio/webm"))
+        r=cl.models.generate_content(model=MODEL_NAME,contents=[part,f"Check pronunciation of '{d.get('target_phrase','')}'. JSON: score, passed, feedback."])
+        p=extract_json(r.text or "")
+        return jsonify({"score":int(p.get("score",0) or 0),"passed
       
       
       
