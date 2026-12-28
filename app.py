@@ -153,7 +153,7 @@ def translate_with_mymemory(text: str, src: str, dst: str) -> dict:
 
     params = urllib.parse.urlencode(query)
     url = f"https://api.mymemory.translated.net/get?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.5"})
+    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.6"})
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read().decode("utf-8"))
 
@@ -188,9 +188,9 @@ HTML_TEMPLATE = """<!doctype html>
   <link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg">
   <style>
     :root {
-      --glass: rgba(255, 255, 255, 0.10);
+      --glass: rgba(255, 255, 255, 0.11);
       --glass-input: rgba(255, 255, 255, 0.08);
-      --glass-strong: rgba(20, 24, 34, 0.72);
+      --glass-strong: rgba(20, 24, 34, 0.74);
       --border: rgba(255, 255, 255, 0.24);
       --highlight: rgba(255, 255, 255, 0.52);
       --glint: rgba(255, 255, 255, 0.16);
@@ -199,7 +199,8 @@ HTML_TEMPLATE = """<!doctype html>
       --line: rgba(255, 255, 255, 0.18);
       --chip: rgba(255, 255, 255, 0.15);
       --bg-base: #060709;
-      --bg-tint: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), rgba(6, 7, 9, 0.92) 72%);
+      --bg-tint: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), rgba(6, 7, 9, 0.92) 72%);
+      --doodle-stroke: rgba(255, 255, 255, 0.075);
     }
     body.light-theme {
       --glass: rgba(255, 255, 255, 0.62);
@@ -214,6 +215,7 @@ HTML_TEMPLATE = """<!doctype html>
       --chip: rgba(255, 255, 255, 0.70);
       --bg-base: #e6edf8;
       --bg-tint: radial-gradient(circle at 25% 10%, rgba(255, 255, 255, 0.72), rgba(212, 225, 244, 0.82) 75%);
+      --doodle-stroke: rgba(15, 22, 36, 0.08);
     }
     body[data-bg="green"] {
       --bg-base: #051810;
@@ -255,9 +257,12 @@ HTML_TEMPLATE = """<!doctype html>
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       color: var(--text);
       background-color: var(--bg-base);
-      background-image: var(--bg-tint), var(--bg-photo, url("/bg-dark.jpg"));
-      background-size: cover;
-      background-position: center;
+      background-image:
+        var(--bg-tint),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1'%3E%3Cpath d='M16 28l18-10-4 18-7-4z'/%3E%3Ccircle cx='82' cy='24' r='9'/%3E%3Cpath d='M78 24h8M82 20v8'/%3E%3Cpath d='M24 84c6-8 16-8 22 0'/%3E%3Crect x='74' y='74' width='20' height='14' rx='4'/%3E%3Cpath d='M56 54l12 8-12 8z'/%3E%3C/g%3E%3C/svg%3E"),
+        var(--bg-photo, url("/bg-dark.jpg"));
+      background-size: cover, 120px 120px, cover;
+      background-position: center, 0 0, center;
       background-attachment: fixed;
       padding: 14px 14px calc(120px + env(safe-area-inset-bottom));
       display: flex;
@@ -265,7 +270,10 @@ HTML_TEMPLATE = """<!doctype html>
       overflow-x: hidden;
     }
     body.light-theme {
-      background-image: var(--bg-tint), var(--bg-photo, url("/bg-light.jpg"));
+      background-image:
+        var(--bg-tint),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='rgba(15,22,36,0.08)' stroke-width='1'%3E%3Cpath d='M16 28l18-10-4 18-7-4z'/%3E%3Ccircle cx='82' cy='24' r='9'/%3E%3Cpath d='M24 84c6-8 16-8 22 0'/%3E%3Crect x='74' y='74' width='20' height='14' rx='4'/%3E%3C/g%3E%3C/svg%3E"),
+        var(--bg-photo, url("/bg-light.jpg"));
     }
 
     .wrap { width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 12px; }
@@ -368,8 +376,12 @@ HTML_TEMPLATE = """<!doctype html>
       stroke: currentColor; fill: none;
       stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
-    .learn, .history { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-    .learn.open, .history.open { display: flex; }
+    .learn, .history, .account { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .learn.open, .history.open, .account.open { display: flex; }
+    .inp {
+      width: 100%; padding: 10px 12px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--glass-input); color: var(--text); font: inherit; font-size: 14px;
+    }
     .hist-item {
       display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
       padding: 10px 12px; border-radius: 16px; background: var(--chip); border: 1px solid var(--line);
@@ -397,7 +409,9 @@ HTML_TEMPLATE = """<!doctype html>
 <body>
   <div class="wrap">
     <div class="top">
-      <button class="btn-ic glass-surface" id="themeBtn" type="button" aria-label="Theme">◐</button>
+      <button class="btn-ic glass-surface" id="accountBtn" type="button" aria-label="Account">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+      </button>
       <div class="glass-pill glass-surface">
         <button class="btn-ic on" id="mTr" type="button" aria-label="Translate">文A</button>
         <button class="btn-ic" id="mAlt" type="button" aria-label="Variants">✦</button>
@@ -438,17 +452,20 @@ HTML_TEMPLATE = """<!doctype html>
             <button class="chip" id="altToggle" type="button">✦</button>
           </div>
           <div class="actions-g">
-            <button class="btn-ic glass-surface" id="pasteBtn" type="button" aria-label="Paste">
-              <svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 5V3h6v2"/></svg>
-            </button>
+            <button class="btn-ic glass-surface" id="themeBtn" type="button" aria-label="Theme">◐</button>
             <button class="btn-ic glass-surface" id="copyOut" type="button" aria-label="Copy">
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
             </button>
           </div>
         </div>
+        <div class="account" id="accountBox">
+          <input class="inp" id="accName" type="text" placeholder="Имя / профиль">
+          <input class="inp" id="accEmail" type="email" placeholder="Email (для заметок)">
+          <button class="chip" id="saveAccount" type="button">Сохранить</button>
+        </div>
         <div class="history" id="historyBox">
           <div id="historyList"></div>
-          <button class="chip" id="clearHistory" type="button">Clear history</button>
+          <button class="chip" id="clearHistory" type="button">Очистить историю</button>
         </div>
         <div class="learn" id="learnBox">
           <div class="hint" id="learnPrompt"></div>
@@ -499,6 +516,7 @@ HTML_TEMPLATE = """<!doctype html>
     const statusEl = document.getElementById("status");
     const learnBox = document.getElementById("learnBox");
     const historyBox = document.getElementById("historyBox");
+    const accountBox = document.getElementById("accountBox");
     const historyList = document.getElementById("historyList");
 
     srcSel.add(new Option("Auto", "auto"));
@@ -513,9 +531,40 @@ HTML_TEMPLATE = """<!doctype html>
     let showAlts = true;
     let timer = null;
     let lastSentKey = "";
-    const CACHE_KEY = "tg_cache_v5";
+    const CACHE_KEY = "tg_cache_v6";
     const HIST_KEY = "tg_history_24h_v1";
+    const ACC_KEY = "tg_account_v1";
     const HISTORY_TTL_MS = 24 * 60 * 60 * 1000;
+
+    function closePanels(exceptId = "") {
+      if (exceptId !== "historyBox") historyBox.classList.remove("open");
+      if (exceptId !== "accountBox") accountBox.classList.remove("open");
+      if (exceptId !== "learnBox") learnBox.classList.remove("open");
+    }
+
+    function loadAccount() {
+      try {
+        const acc = JSON.parse(localStorage.getItem(ACC_KEY) || "{}");
+        document.getElementById("accName").value = acc.name || "";
+        document.getElementById("accEmail").value = acc.email || "";
+      } catch (e) {}
+    }
+    loadAccount();
+
+    document.getElementById("accountBtn").onclick = () => {
+      const willOpen = !accountBox.classList.contains("open");
+      closePanels(willOpen ? "accountBox" : "");
+      if (willOpen) accountBox.classList.add("open");
+    };
+    document.getElementById("saveAccount").onclick = () => {
+      try {
+        localStorage.setItem(ACC_KEY, JSON.stringify({
+          name: document.getElementById("accName").value.trim(),
+          email: document.getElementById("accEmail").value.trim()
+        }));
+        statusEl.textContent = "✓";
+      } catch (e) {}
+    };
 
     function getCache() {
       try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) { return {}; }
@@ -574,8 +623,9 @@ HTML_TEMPLATE = """<!doctype html>
     setInterval(renderHistory, 60 * 1000);
 
     document.getElementById("bookmarkBtn").onclick = () => {
-      historyBox.classList.toggle("open");
-      renderHistory();
+      const willOpen = !historyBox.classList.contains("open");
+      closePanels(willOpen ? "historyBox" : "");
+      if (willOpen) { historyBox.classList.add("open"); renderHistory(); }
     };
     document.getElementById("clearHistory").onclick = () => {
       try { localStorage.removeItem(HIST_KEY); } catch (e) {}
@@ -690,9 +740,13 @@ HTML_TEMPLATE = """<!doctype html>
     };
 
     document.getElementById("altToggle").onclick = () => { showAlts = !showAlts; drawAlts(lastAlts); };
-    document.getElementById("mTr").onclick = () => { learnBox.classList.remove("open"); showAlts = true; drawAlts(lastAlts); };
-    document.getElementById("mAlt").onclick = () => { learnBox.classList.remove("open"); showAlts = true; drawAlts(lastAlts); translateNow(true); };
-    document.getElementById("mLearn").onclick = () => { learnBox.classList.toggle("open"); };
+    document.getElementById("mTr").onclick = () => { closePanels(""); showAlts = true; drawAlts(lastAlts); };
+    document.getElementById("mAlt").onclick = () => { closePanels(""); showAlts = true; drawAlts(lastAlts); translateNow(true); };
+    document.getElementById("mLearn").onclick = () => {
+      const willOpen = !learnBox.classList.contains("open");
+      closePanels(willOpen ? "learnBox" : "");
+      if (willOpen) learnBox.classList.add("open");
+    };
 
     async function copyVal(v) {
       const text = String(v || "").trim();
@@ -725,9 +779,6 @@ HTML_TEMPLATE = """<!doctype html>
       }
     }
     document.getElementById("copyOut").onclick = () => copyVal(outText.textContent);
-    document.getElementById("pasteBtn").onclick = async () => {
-      try { srcText.value = await navigator.clipboard.readText(); translateNow(true); } catch (e) {}
-    };
     document.getElementById("speakBtn").onclick = () => {
       const t = outText.textContent.trim();
       if (!t || !window.speechSynthesis) return;
@@ -970,7 +1021,6 @@ def bg_light_jpg():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
-       
        
       
     
