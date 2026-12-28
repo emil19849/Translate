@@ -9,7 +9,7 @@ from google import genai
 from google.genai import types
 
 app = Flask(__name__)
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 LANGUAGES_77 = [
     ("en", "English"),
@@ -153,14 +153,14 @@ def translate_with_mymemory(text: str, src: str, dst: str) -> dict:
 
     params = urllib.parse.urlencode(query)
     url = f"https://api.mymemory.translated.net/get?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.2"})
+    req = urllib.request.Request(url, headers={"User-Agent": "TranslateGlass/1.5"})
     with urllib.request.urlopen(req, timeout=10) as resp:
         data = json.loads(resp.read().decode("utf-8"))
 
     resp_status = data.get("responseStatus")
     main_tr = (data.get("responseData") or {}).get("translatedText") or ""
     if not main_tr or str(resp_status) == "429":
-        raise RuntimeError("MyMemory unavailable or rate limited")
+        raise RuntimeError(f"MyMemory status={resp_status}")
 
     alts = []
     seen = {main_tr.strip().lower()}
@@ -188,36 +188,32 @@ HTML_TEMPLATE = """<!doctype html>
   <link rel="apple-touch-icon" sizes="180x180" href="/icon.jpg">
   <style>
     :root {
-      --glass: rgba(255, 255, 255, 0.12);
-      --glass-input: rgba(255, 255, 255, 0.09);
-      --glass-strong: rgba(20, 24, 36, 0.66);
-      --border: rgba(255, 255, 255, 0.28);
-      --highlight: rgba(255, 255, 255, 0.56);
-      --glint: rgba(255, 255, 255, 0.18);
+      --glass: rgba(255, 255, 255, 0.10);
+      --glass-input: rgba(255, 255, 255, 0.08);
+      --glass-strong: rgba(20, 24, 34, 0.72);
+      --border: rgba(255, 255, 255, 0.24);
+      --highlight: rgba(255, 255, 255, 0.52);
+      --glint: rgba(255, 255, 255, 0.16);
       --text: #f7f9fd;
-      --muted: rgba(247, 249, 253, 0.66);
-      --line: rgba(255, 255, 255, 0.2);
-      --chip: rgba(255, 255, 255, 0.16);
-      --bg-base: #040507;
-      --bg-tint: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.07), rgba(4, 5, 7, 0.94) 68%);
-      --pattern-opacity: 0.14;
-      --photo-opacity: 0.18;
+      --muted: rgba(247, 249, 253, 0.64);
+      --line: rgba(255, 255, 255, 0.18);
+      --chip: rgba(255, 255, 255, 0.15);
+      --bg-base: #060709;
+      --bg-tint: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), rgba(6, 7, 9, 0.92) 72%);
     }
     body.light-theme {
       --glass: rgba(255, 255, 255, 0.62);
       --glass-input: rgba(255, 255, 255, 0.46);
-      --glass-strong: rgba(255, 255, 255, 0.82);
+      --glass-strong: rgba(255, 255, 255, 0.84);
       --border: rgba(255, 255, 255, 0.82);
       --highlight: rgba(255, 255, 255, 0.98);
-      --glint: rgba(255, 255, 255, 0.42);
+      --glint: rgba(255, 255, 255, 0.40);
       --text: #0f1624;
       --muted: rgba(15, 22, 36, 0.64);
       --line: rgba(15, 22, 36, 0.15);
-      --chip: rgba(255, 255, 255, 0.68);
+      --chip: rgba(255, 255, 255, 0.70);
       --bg-base: #e6edf8;
       --bg-tint: radial-gradient(circle at 25% 10%, rgba(255, 255, 255, 0.72), rgba(212, 225, 244, 0.82) 75%);
-      --pattern-opacity: 0.08;
-      --photo-opacity: 0.35;
     }
     body[data-bg="green"] {
       --bg-base: #051810;
@@ -259,39 +255,17 @@ HTML_TEMPLATE = """<!doctype html>
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       color: var(--text);
       background-color: var(--bg-base);
+      background-image: var(--bg-tint), var(--bg-photo, url("/bg-dark.jpg"));
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
       padding: 14px 14px calc(120px + env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
-      position: relative;
       overflow-x: hidden;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      background-image: var(--bg-photo, url("/bg-dark.jpg"));
-      background-size: cover;
-      background-position: center;
-      opacity: var(--photo-opacity);
-      pointer-events: none;
-    }
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background-image:
-        var(--bg-tint),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.1'%3E%3Ccircle cx='28' cy='28' r='11'/%3E%3Cpath d='M28 13v4M28 39v4M13 28h4M39 28h4'/%3E%3Cpath d='M92 24c8-9 22-8 26 3 3 9-7 19-26 29-19-10-29-20-26-29 4-11 18-12 26-3z'/%3E%3Cpath d='M26 96l12-18 12 18-12 18z'/%3E%3Cpath d='M94 86l4 10 10 4-10 4-4 10-4-10-10-4 10-4z'/%3E%3C/g%3E%3C/svg%3E");
-      background-size: cover, 140px 140px;
-      background-repeat: no-repeat, repeat;
-      pointer-events: none;
-    }
-    body.light-theme::after {
-      background-image:
-        var(--bg-tint),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%230f1624' stroke-opacity='0.14' stroke-width='1.1'%3E%3Ccircle cx='28' cy='28' r='11'/%3E%3Cpath d='M92 24c8-9 22-8 26 3 3 9-7 19-26 29-19-10-29-20-26-29 4-11 18-12 26-3z'/%3E%3Cpath d='M26 96l12-18 12 18-12 18z'/%3E%3C/g%3E%3C/svg%3E");
+    body.light-theme {
+      background-image: var(--bg-tint), var(--bg-photo, url("/bg-light.jpg"));
     }
 
     .wrap { width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 12px; }
@@ -302,28 +276,17 @@ HTML_TEMPLATE = """<!doctype html>
       isolation: isolate;
       transform: translateZ(0);
       background:
-        linear-gradient(155deg, var(--glint) 0%, transparent 42%),
+        linear-gradient(155deg, var(--glint) 0%, transparent 45%),
         var(--glass);
       border: 1px solid var(--border);
       box-shadow:
         inset 0 1.5px 0 var(--highlight),
         inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-        0 20px 46px rgba(0, 0, 0, 0.42);
-      backdrop-filter: blur(30px) saturate(175%);
-      -webkit-backdrop-filter: blur(30px) saturate(175%);
+        0 18px 42px rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
       overflow: hidden;
     }
-    .glass-surface::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0.08) 100%);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .glass-surface > * { position: relative; z-index: 1; }
-
     .glass-pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
       border-radius: 999px;
@@ -338,7 +301,6 @@ HTML_TEMPLATE = """<!doctype html>
       border: none; background: transparent; backdrop-filter: none;
       box-shadow: none; width: 38px; height: 34px;
     }
-    .glass-pill .btn-ic::before { display: none; }
     .glass-pill .btn-ic.on { background: var(--chip); border: 1px solid var(--border); }
 
     .palette {
@@ -353,7 +315,7 @@ HTML_TEMPLATE = """<!doctype html>
       border: 2px solid rgba(255, 255, 255, 0.65); padding: 0;
       transition: transform 0.16s ease;
     }
-    .swatch[data-bg="dark"]        { background: #040507; }
+    .swatch[data-bg="dark"]        { background: #060709; }
     .swatch[data-bg="light"]       { background: #eef3fb; }
     .swatch[data-bg="green"]       { background: #19945c; }
     .swatch[data-bg="blue"]        { background: #1e73db; }
@@ -371,15 +333,12 @@ HTML_TEMPLATE = """<!doctype html>
       padding: 12px 14px 14px;
       border-radius: 22px;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.09) 100%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.08) 100%),
         var(--glass-input);
       border: 1px solid var(--border);
-      box-shadow:
-        inset 0 1.5px 0 var(--highlight),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.14),
-        0 8px 24px rgba(0, 0, 0, 0.25);
-      backdrop-filter: blur(22px) saturate(165%);
-      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      box-shadow: inset 0 1px 0 var(--highlight);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
     }
     textarea {
       width: 100%; min-height: 104px; border: 0; outline: 0; resize: none;
@@ -397,12 +356,8 @@ HTML_TEMPLATE = """<!doctype html>
     .out-sub { font-size: 14px; color: var(--muted); }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
-      border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)), var(--chip);
-      color: var(--text);
+      border: 1px solid var(--border); background: var(--chip); color: var(--text);
       border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     }
     .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
     .actions-g { display: flex; align-items: center; gap: 8px; }
@@ -413,8 +368,14 @@ HTML_TEMPLATE = """<!doctype html>
       stroke: currentColor; fill: none;
       stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
-    .learn { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-    .learn.open { display: flex; }
+    .learn, .history { display: none; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .learn.open, .history.open { display: flex; }
+    .hist-item {
+      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+      padding: 10px 12px; border-radius: 16px; background: var(--chip); border: 1px solid var(--line);
+      cursor: pointer; font-size: 14px;
+    }
+    .hist-src { color: var(--muted); font-size: 12px; }
     .dock {
       position: fixed; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom));
       max-width: 450px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr;
@@ -422,10 +383,7 @@ HTML_TEMPLATE = """<!doctype html>
     }
     .sel, .swap {
       height: 50px; border-radius: 999px;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.1) 100%),
-        var(--glass-strong);
-      border: 1px solid var(--border); color: var(--text);
+      background: var(--glass-strong); border: 1px solid var(--border); color: var(--text);
       box-shadow: inset 0 1.5px 0 var(--highlight), 0 14px 34px rgba(0, 0, 0, 0.38);
       backdrop-filter: blur(28px) saturate(170%);
       -webkit-backdrop-filter: blur(28px) saturate(170%);
@@ -445,13 +403,13 @@ HTML_TEMPLATE = """<!doctype html>
         <button class="btn-ic" id="mAlt" type="button" aria-label="Variants">✦</button>
         <button class="btn-ic" id="mLearn" type="button" aria-label="Learn">🎓</button>
       </div>
-      <button class="btn-ic glass-surface" id="copyAll" type="button" aria-label="Copy all">
-        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      <button class="btn-ic glass-surface" id="bookmarkBtn" type="button" aria-label="Saved history">
+        <svg viewBox="0 0 24 24"><path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/></svg>
       </button>
     </div>
 
     <div class="palette glass-surface" id="palette" aria-label="Background palette">
-      <button class="swatch active" type="button" data-bg="dark" aria-label="Black pattern"></button>
+      <button class="swatch active" type="button" data-bg="dark" aria-label="Black"></button>
       <button class="swatch" type="button" data-bg="light" aria-label="Light"></button>
       <button class="swatch" type="button" data-bg="green" aria-label="Green"></button>
       <button class="swatch" type="button" data-bg="blue" aria-label="Blue"></button>
@@ -487,6 +445,10 @@ HTML_TEMPLATE = """<!doctype html>
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
             </button>
           </div>
+        </div>
+        <div class="history" id="historyBox">
+          <div id="historyList"></div>
+          <button class="chip" id="clearHistory" type="button">Clear history</button>
         </div>
         <div class="learn" id="learnBox">
           <div class="hint" id="learnPrompt"></div>
@@ -536,6 +498,8 @@ HTML_TEMPLATE = """<!doctype html>
     const chips = document.getElementById("chips");
     const statusEl = document.getElementById("status");
     const learnBox = document.getElementById("learnBox");
+    const historyBox = document.getElementById("historyBox");
+    const historyList = document.getElementById("historyList");
 
     srcSel.add(new Option("Auto", "auto"));
     LANGS.forEach(([code, label]) => {
@@ -549,7 +513,9 @@ HTML_TEMPLATE = """<!doctype html>
     let showAlts = true;
     let timer = null;
     let lastSentKey = "";
-    const CACHE_KEY = "tg_cache_v2";
+    const CACHE_KEY = "tg_cache_v5";
+    const HIST_KEY = "tg_history_24h_v1";
+    const HISTORY_TTL_MS = 24 * 60 * 60 * 1000;
 
     function getCache() {
       try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); } catch (e) { return {}; }
@@ -559,10 +525,62 @@ HTML_TEMPLATE = """<!doctype html>
         const c = getCache();
         c[key] = val;
         const keys = Object.keys(c);
-        if (keys.length > 100) delete c[keys[0]];
+        if (keys.length > 120) delete c[keys[0]];
         localStorage.setItem(CACHE_KEY, JSON.stringify(c));
       } catch (e) {}
     }
+
+    function getHistory() {
+      try {
+        const now = Date.now();
+        const raw = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+        const fresh = Array.isArray(raw)
+          ? raw.filter((x) => x && typeof x.savedAt === "number" && (now - x.savedAt) < HISTORY_TTL_MS)
+          : [];
+        localStorage.setItem(HIST_KEY, JSON.stringify(fresh.slice(0, 60)));
+        return fresh;
+      } catch (e) { return []; }
+    }
+    function pushHistory(src, dst, translation) {
+      if (!src || !translation) return;
+      try {
+        const now = Date.now();
+        const list = getHistory().filter((x) => !(x.src === src && x.dst === dst));
+        list.unshift({ src, dst, translation, savedAt: now });
+        localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 60)));
+        renderHistory();
+      } catch (e) {}
+    }
+    function renderHistory() {
+      const list = getHistory();
+      historyList.innerHTML = "";
+      if (!list.length) {
+        historyList.innerHTML = '<div class="hint">—</div>';
+        return;
+      }
+      list.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "hist-item";
+        row.innerHTML = `<div><div class="hist-src">${item.src}</div><div>${item.translation}</div></div>`;
+        row.onclick = () => {
+          srcText.value = item.src;
+          outText.textContent = item.translation;
+          historyBox.classList.remove("open");
+        };
+        historyList.appendChild(row);
+      });
+    }
+    renderHistory();
+    setInterval(renderHistory, 60 * 1000);
+
+    document.getElementById("bookmarkBtn").onclick = () => {
+      historyBox.classList.toggle("open");
+      renderHistory();
+    };
+    document.getElementById("clearHistory").onclick = () => {
+      try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+      renderHistory();
+    };
 
     function applyBg(mode) {
       const val = mode || "dark";
@@ -619,6 +637,7 @@ HTML_TEMPLATE = """<!doctype html>
         outText.textContent = cached.translation || "";
         outSub.textContent = cached.transliteration || "";
         drawAlts(cached.alternatives || []);
+        pushHistory(text, dstSel.value, cached.translation || "");
         statusEl.textContent = "";
         return;
       }
@@ -636,6 +655,7 @@ HTML_TEMPLATE = """<!doctype html>
         outSub.textContent = j.transliteration || "";
         drawAlts(j.alternatives || []);
         setCache(key, j);
+        pushHistory(text, dstSel.value, j.translation || "");
         statusEl.textContent = "";
       } catch (e) {
         statusEl.textContent = "Network";
@@ -675,11 +695,36 @@ HTML_TEMPLATE = """<!doctype html>
     document.getElementById("mLearn").onclick = () => { learnBox.classList.toggle("open"); };
 
     async function copyVal(v) {
-      if (!v) return;
-      try { await navigator.clipboard.writeText(v); statusEl.textContent = "✓"; } catch (e) {}
+      const text = String(v || "").trim();
+      if (!text) {
+        statusEl.textContent = "Нет перевода";
+        return;
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          statusEl.textContent = "✓";
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        statusEl.textContent = ok ? "✓" : "Ошибка копирования";
+      } catch (e) {
+        statusEl.textContent = "Ошибка копирования";
+      }
     }
-    document.getElementById("copyOut").onclick = () => copyVal(outText.textContent.trim());
-    document.getElementById("copyAll").onclick = () => copyVal(`${srcText.value.trim()}\n${outText.textContent.trim()}`.trim());
+    document.getElementById("copyOut").onclick = () => copyVal(outText.textContent);
     document.getElementById("pasteBtn").onclick = async () => {
       try { srcText.value = await navigator.clipboard.readText(); translateNow(true); } catch (e) {}
     };
@@ -804,15 +849,16 @@ def api_translate():
     if not text:
         return jsonify({"error": "Empty text."}), 400
 
+    mm_err = None
     try:
         res = translate_with_mymemory(text, src, dst)
         return jsonify(res)
-    except Exception:
-        pass
+    except Exception as e:
+        mm_err = str(e)
 
     client = get_client()
     if not client:
-        return jsonify({"error": "Translation service unavailable."}), 502
+        return jsonify({"error": f"MyMemory failed ({mm_err}) and GEMINI_API_KEY is not set."}), 502
     prompt = (
         f"{format_glossary_prompt(d.get('glossary', []))}"
         f"Translate from {src} to {dst}. "
@@ -828,7 +874,7 @@ def api_translate():
             "engine": "gemini",
         })
     except Exception as e:
-        return jsonify({"error": f"Translation failed: {e}"}), 502
+        return jsonify({"error": f"MyMemory: {mm_err}; Gemini: {e}"}), 502
 
 
 @app.post("/api/vision")
@@ -924,8 +970,6 @@ def bg_light_jpg():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", 5000)))
-     
-       
        
        
       
