@@ -50,7 +50,7 @@ def translate_with_mymemory(text, src, dst):
         if c and c.lower() not in seen and len(alts) < 4: alts.append(c); seen.add(c.lower())
     return {"translation": main_tr, "transliteration": "", "alternatives": alts, "engine": "mymemory"}
 
-TG_PATTERN_CSS = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 32c9-12 25-12 34 0-9 12-25 12-34 0z'/%3E%3Ccircle cx='35' cy='32' r='4'/%3E%3Ccircle cx='116' cy='30' r='14'/%3E%3Cpath d='M110 30l4 4 8-9'/%3E%3Cpath d='M24 114l24-11-9 24-5-7z'/%3E%3Cpath d='M86 92h28v19H86z'/%3E%3Cpath d='M93 92v-6h14v6'/%3E%3Cpath d='M138 122c0-10 16-10 16 0 0 9-8 15-8 19-8-4-8-10-8-19z'/%3E%3C/g%3E%3C/svg%3E\")"
+TG_PATTERN_CSS = "url('/bg-dark.jpg')"
 
 HTML_TEMPLATE = """<!doctype html><html lang="{{ui}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Translate Glass</title><link rel="icon" type="image/jpeg" href="/icon.jpg"><style>
 :root{--glass:rgba(255,255,255,.12);--glass-input:rgba(255,255,255,.09);--glass-strong:rgba(20,24,34,.84);--border:rgba(255,255,255,.26);--highlight:rgba(255,255,255,.55);--text:#f7f9fd;--muted:rgba(247,249,253,.68);--line:rgba(255,255,255,.18);--chip:rgba(255,255,255,.16);--bg:#060709;--tint:radial-gradient(circle at 50% 0%,rgba(255,255,255,.08),rgba(6,7,9,.94) 72%)}
